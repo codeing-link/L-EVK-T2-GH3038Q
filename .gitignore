@@ -50,3 +50,10 @@ modules.order
 Module.symvers
 Mkfile.old
 dkms.conf
+
+
+# Keil 
+*.uvguix.*
+Listings/
+Objects/
+build/
