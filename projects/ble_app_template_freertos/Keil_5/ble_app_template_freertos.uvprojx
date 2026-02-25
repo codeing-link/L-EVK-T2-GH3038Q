@@ -1,4 +1,5 @@
-<?xml version="1.0" ?><Project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="project_projx.xsd">
+<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<Project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="project_projx.xsd">
 
   <SchemaVersion>2.1</SchemaVersion>
 
@@ -9,36 +10,37 @@
       <TargetName>GRxx_Soc</TargetName>
       <ToolsetNumber>0x4</ToolsetNumber>
       <ToolsetName>ARM-ADS</ToolsetName>
-      <pCCUsed>5060183::V5.06 update 2 (build 183)::ARMCC</pCCUsed>
+      <pCCUsed>5060960::V5.06 update 7 (build 960)::.\ARMCC</pCCUsed>
+      <uAC6>0</uAC6>
       <TargetOption>
         <TargetCommonOption>
           <Device>ARMCM4_FP</Device>
           <Vendor>ARM</Vendor>
-          <PackID>ARM.CMSIS.4.5.0</PackID>
+          <PackID>ARM.CMSIS.5.8.0</PackID>
           <PackURL>http://www.keil.com/pack/</PackURL>
-          <Cpu>IROM(0x00000000,0x80000) IRAM(0x20000000,0x20000) CPUTYPE(&quot;Cortex-M4&quot;) FPU2 CLOCK(12000000) ESEL ELITTLE</Cpu>
-          <FlashUtilSpec/>
-          <StartupFile/>
+          <Cpu>IROM(0x00000000,0x80000) IRAM(0x20000000,0x20000) CPUTYPE("Cortex-M4") FPU2 CLOCK(12000000) ESEL ELITTLE</Cpu>
+          <FlashUtilSpec></FlashUtilSpec>
+          <StartupFile></StartupFile>
           <FlashDriverDll>UL2CM3(-S0 -C0 -P0 -FD20000000 -FC1000 -FN1 -FF0NEW_DEVICE -FS00 -FL080000 -FP0($$Device:ARMCM4_FP$Device\ARM\Flash\NEW_DEVICE.FLM))</FlashDriverDll>
           <DeviceId>0</DeviceId>
           <RegisterFile>$$Device:ARMCM4_FP$Device\ARM\ARMCM4\Include\ARMCM4_FP.h</RegisterFile>
-          <MemoryEnv/>
-          <Cmp/>
-          <Asm/>
-          <Linker/>
-          <OHString/>
-          <InfinionOptionDll/>
-          <SLE66CMisc/>
-          <SLE66AMisc/>
-          <SLE66LinkerMisc/>
+          <MemoryEnv></MemoryEnv>
+          <Cmp></Cmp>
+          <Asm></Asm>
+          <Linker></Linker>
+          <OHString></OHString>
+          <InfinionOptionDll></InfinionOptionDll>
+          <SLE66CMisc></SLE66CMisc>
+          <SLE66AMisc></SLE66AMisc>
+          <SLE66LinkerMisc></SLE66LinkerMisc>
           <SFDFile>$$Device:ARMCM4_FP$Device\ARM\SVD\ARMCM4.svd</SFDFile>
           <bCustSvd>0</bCustSvd>
           <UseEnv>0</UseEnv>
-          <BinPath/>
-          <IncludePath/>
-          <LibPath/>
-          <RegisterFilePath/>
-          <DBRegisterFilePath/>
+          <BinPath></BinPath>
+          <IncludePath></IncludePath>
+          <LibPath></LibPath>
+          <RegisterFilePath></RegisterFilePath>
+          <DBRegisterFilePath></DBRegisterFilePath>
           <TargetStatus>
             <Error>0</Error>
             <ExitCodeStop>0</ExitCodeStop>
@@ -60,8 +62,8 @@
           <BeforeCompile>
             <RunUserProg1>0</RunUserProg1>
             <RunUserProg2>0</RunUserProg2>
-            <UserProg1Name/>
-            <UserProg2Name/>
+            <UserProg1Name></UserProg1Name>
+            <UserProg2Name></UserProg2Name>
             <UserProg1Dos16Mode>0</UserProg1Dos16Mode>
             <UserProg2Dos16Mode>0</UserProg2Dos16Mode>
             <nStopU1X>0</nStopU1X>
@@ -70,8 +72,8 @@
           <BeforeMake>
             <RunUserProg1>0</RunUserProg1>
             <RunUserProg2>0</RunUserProg2>
-            <UserProg1Name/>
-            <UserProg2Name/>
+            <UserProg1Name></UserProg1Name>
+            <UserProg2Name></UserProg2Name>
             <UserProg1Dos16Mode>0</UserProg1Dos16Mode>
             <UserProg2Dos16Mode>0</UserProg2Dos16Mode>
             <nStopB1X>0</nStopB1X>
@@ -88,7 +90,7 @@
             <nStopA2X>0</nStopA2X>
           </AfterMake>
           <SelectedForBatchBuild>0</SelectedForBatchBuild>
-          <SVCSIdString/>
+          <SVCSIdString></SVCSIdString>
         </TargetCommonOption>
         <CommonProperty>
           <UseCPPCompiler>0</UseCPPCompiler>
@@ -102,8 +104,8 @@
           <AssembleAssemblyFile>0</AssembleAssemblyFile>
           <PublicsOnly>0</PublicsOnly>
           <StopOnExitCode>3</StopOnExitCode>
-          <CustomArgument/>
-          <IncludeLibraryModules/>
+          <CustomArgument></CustomArgument>
+          <IncludeLibraryModules></IncludeLibraryModules>
           <ComprImg>1</ComprImg>
         </CommonProperty>
         <DllOption>
@@ -136,11 +138,11 @@
           </Flash1>
           <bUseTDR>1</bUseTDR>
           <Flash2>BIN\UL2CM3.DLL</Flash2>
-          <Flash3>&quot;&quot; ()</Flash3>
-          <Flash4/>
-          <pFcarmOut/>
-          <pFcarmGrp/>
-          <pFcArmRoot/>
+          <Flash3>"" ()</Flash3>
+          <Flash4></Flash4>
+          <pFcarmOut></pFcarmOut>
+          <pFcarmGrp></pFcarmGrp>
+          <pFcArmRoot></pFcArmRoot>
           <FcArmLst>0</FcArmLst>
         </Utilities>
         <TargetArmAds>
@@ -172,8 +174,8 @@
             <AdsLsxf>1</AdsLsxf>
             <RvctClst>0</RvctClst>
             <GenPPlst>0</GenPPlst>
-            <AdsCpuType>&quot;Cortex-M4&quot;</AdsCpuType>
-            <RvctDeviceName/>
+            <AdsCpuType>"Cortex-M4"</AdsCpuType>
+            <RvctDeviceName></RvctDeviceName>
             <mOS>0</mOS>
             <uocRom>0</uocRom>
             <uocRam>0</uocRam>
@@ -182,6 +184,8 @@
             <hadXRAM>0</hadXRAM>
             <uocXRam>0</uocXRam>
             <RvdsVP>2</RvdsVP>
+            <RvdsMve>0</RvdsMve>
+            <RvdsCdeCp>0</RvdsCdeCp>
             <hadIRAM2>0</hadIRAM2>
             <hadIROM2>0</hadIROM2>
             <StupSel>8</StupSel>
@@ -305,7 +309,7 @@
                 <Size>0x0</Size>
               </OCR_RVCT10>
             </OnChipMemories>
-            <RvctStartVector/>
+            <RvctStartVector></RvctStartVector>
           </ArmAdsMisc>
           <Cads>
             <interw>1</interw>
@@ -322,6 +326,7 @@
             <uThumb>0</uThumb>
             <uSurpInc>0</uSurpInc>
             <uC99>1</uC99>
+            <uGnu>0</uGnu>
             <useXO>0</useXO>
             <v6Lang>1</v6Lang>
             <v6LangP>1</v6LangP>
@@ -329,10 +334,11 @@
             <vShortWch>1</vShortWch>
             <v6Lto>0</v6Lto>
             <v6WtE>0</v6WtE>
+            <v6Rtti>0</v6Rtti>
             <VariousControls>
-              <MiscControls/>
+              <MiscControls></MiscControls>
               <Define>ENV_USE_FREERTOS</Define>
-              <Undefine/>
+              <Undefine></Undefine>
               <IncludePath>..\Src\config;..\Src\platform;..\Src\user;..\Src\config;..\..\..\platform\gr5526_sdk\components\boards;..\..\..\platform\gr5526_sdk\components\drivers_ext\gr55xx;..\..\..\platform\gr5526_sdk\components\drivers_ext\st7735;..\..\..\platform\gr5526_sdk\components\drivers_ext\vs1005;..\..\..\platform\gr5526_sdk\components\libraries\app_alarm;..\..\..\platform\gr5526_sdk\components\libraries\app_assert;..\..\..\platform\gr5526_sdk\components\libraries\app_error;..\..\..\platform\gr5526_sdk\components\libraries\app_key;..\..\..\platform\gr5526_sdk\components\libraries\app_log;..\..\..\platform\gr5526_sdk\components\libraries\app_queue;..\..\..\platform\gr5526_sdk\components\libraries\app_timer;..\..\..\platform\gr5526_sdk\components\libraries\at_cmd;..\..\..\platform\gr5526_sdk\components\libraries\ble\ble_time;..\..\..\platform\gr5526_sdk\components\libraries\dfu_master;..\..\..\platform\gr5526_sdk\components\libraries\dfu_port;..\..\..\platform\gr5526_sdk\components\libraries\gui;..\..\..\platform\gr5526_sdk\components\libraries\gui\gui_config;..\..\..\platform\gr5526_sdk\components\libraries\hal_flash;..\..\..\platform\gr5526_sdk\components\libraries\hci_uart;..\..\..\platform\gr5526_sdk\components\libraries\pmu_calibration;..\..\..\platform\gr5526_sdk\components\libraries\ring_buffer;..\..\..\platform\gr5526_sdk\components\libraries\sensorsim;..\..\..\platform\gr5526_sdk\components\libraries\utility;..\..\..\platform\gr5526_sdk\components\patch\ind;..\..\..\platform\gr5526_sdk\components\profiles\ams_c;..\..\..\platform\gr5526_sdk\components\profiles\ancs_c;..\..\..\platform\gr5526_sdk\components\profiles\ans;..\..\..\platform\gr5526_sdk\components\profiles\ans_c;..\..\..\platform\gr5526_sdk\components\profiles\bas;..\..\..\platform\gr5526_sdk\components\profiles\bas_c;..\..\..\platform\gr5526_sdk\components\profiles\bcs;..\..\..\platform\gr5526_sdk\components\profiles\bps;..\..\..\platform\gr5526_sdk\components\profiles\common;..\..\..\platform\gr5526_sdk\components\profiles\cscs;..\..\..\platform\gr5526_sdk\components\profiles\cts;..\..\..\platform\gr5526_sdk\components\profiles\cts_c;..\..\..\platform\gr5526_sdk\components\profiles\dis;..\..\..\platform\gr5526_sdk\components\profiles\dis_c;..\..\..\platform\gr5526_sdk\components\profiles\gls;..\..\..\platform\gr5526_sdk\components\profiles\gus;..\..\..\platform\gr5526_sdk\components\profiles\gus_c;..\..\..\platform\gr5526_sdk\components\profiles\hids;..\..\..\platform\gr5526_sdk\components\profiles\hrrcps;..\..\..\platform\gr5526_sdk\components\profiles\hrs;..\..\..\platform\gr5526_sdk\components\profiles\hrs_c;..\..\..\platform\gr5526_sdk\components\profiles\hts;..\..\..\platform\gr5526_sdk\components\profiles\ias;..\..\..\platform\gr5526_sdk\components\profiles\lls;..\..\..\platform\gr5526_sdk\components\profiles\lms;..\..\..\platform\gr5526_sdk\components\profiles\ndcs;..\..\..\platform\gr5526_sdk\components\profiles\otas;..\..\..\platform\gr5526_sdk\components\profiles\otas_c;..\..\..\platform\gr5526_sdk\components\profiles\pass;..\..\..\platform\gr5526_sdk\components\profiles\pass_c;..\..\..\platform\gr5526_sdk\components\profiles\pcs;..\..\..\platform\gr5526_sdk\components\profiles\rscs;..\..\..\platform\gr5526_sdk\components\profiles\rscs_c;..\..\..\platform\gr5526_sdk\components\profiles\rtus;..\..\..\platform\gr5526_sdk\components\profiles\sample;..\..\..\platform\gr5526_sdk\components\profiles\ths;..\..\..\platform\gr5526_sdk\components\profiles\ths_c;..\..\..\platform\gr5526_sdk\components\profiles\thscps;..\..\..\platform\gr5526_sdk\components\profiles\tps;..\..\..\platform\gr5526_sdk\components\profiles\wechat;..\..\..\platform\gr5526_sdk\components\sdk\;..\..\..\platform\gr5526_sdk\drivers\inc;..\..\..\platform\gr5526_sdk\drivers\inc\hal;..\..\..\platform\gr5526_sdk\external\freertos\include;..\..\..\platform\gr5526_sdk\external\freertos\portable\RVDS\ARM_CM4F;..\..\..\platform\gr5526_sdk\external\segger_rtt;..\..\..\platform\gr5526_sdk\platform\arch\arm\cortex-m\cmsis\core\include;..\..\..\platform\boards;..\..\..\platform\gr5526_sdk\platform\include;..\..\..\platform\gr5526_sdk\platform\soc\include;..\..\..\platform\gr5526_sdk\platform\soc\linker\keil</IncludePath>
             </VariousControls>
           </Cads>
@@ -346,11 +352,12 @@
             <NoWarn>0</NoWarn>
             <uSurpInc>0</uSurpInc>
             <useXO>0</useXO>
+            <ClangAsOpt>1</ClangAsOpt>
             <VariousControls>
-              <MiscControls/>
-              <Define/>
-              <Undefine/>
-              <IncludePath/>
+              <MiscControls></MiscControls>
+              <Define></Define>
+              <Undefine></Undefine>
+              <IncludePath></IncludePath>
             </VariousControls>
           </Aads>
           <LDads>
@@ -362,13 +369,13 @@
             <useFile>0</useFile>
             <TextAddressRange>0x00000000</TextAddressRange>
             <DataAddressRange>0x00060000</DataAddressRange>
-            <pXoBase/>
+            <pXoBase></pXoBase>
             <ScatterFile>..\..\..\platform\gr5526_sdk\platform\soc\linker\keil\flash_scatter_common.sct</ScatterFile>
-            <IncludeLibs/>
-            <IncludeLibsPath/>
+            <IncludeLibs></IncludeLibs>
+            <IncludeLibsPath></IncludeLibsPath>
             <Misc>..\..\..\platform\gr5526_sdk\platform\soc\linker\keil\rom_symbol.txt</Misc>
-            <LinkerInputFile/>
-            <DisabledWarnings/>
+            <LinkerInputFile></LinkerInputFile>
+            <DisabledWarnings></DisabledWarnings>
           </LDads>
         </TargetArmAds>
       </TargetOption>
@@ -546,7 +553,12 @@
               <FileType>1</FileType>
               <FilePath>..\..\..\platform\gr5526_sdk\components\libraries\dfu_port\dfu_port.c</FilePath>
             </File>
-          <File><FileName>ble.c</FileName><FileType>1</FileType><FilePath>..\..\..\platform\gr5526_sdk\components\sdk\ble.c</FilePath></File></Files>
+            <File>
+              <FileName>ble.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\platform\gr5526_sdk\components\sdk\ble.c</FilePath>
+            </File>
+          </Files>
         </Group>
         <Group>
           <GroupName>gr_profiles</GroupName>
@@ -666,5 +678,11 @@
       </Groups>
     </Target>
   </Targets>
+
+  <RTE>
+    <apis/>
+    <components/>
+    <files/>
+  </RTE>
 
 </Project>

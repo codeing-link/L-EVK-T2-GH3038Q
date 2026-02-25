@@ -131,6 +131,11 @@ static void log_store_init(void)
 }
 #endif
 
+void app_key_evt_handler(uint8_t key_id, app_key_click_type_t key_click_type)
+{
+    APP_LOG_INFO("[app_key]: id = %d, type = %d", key_id, key_click_type);
+}
+
 void app_periph_init(void)
 {
     SYS_SET_BD_ADDR(s_bd_addr);
@@ -141,5 +146,5 @@ void app_periph_init(void)
     log_store_init();
 #endif
 
-    pwr_mgmt_mode_set(PMR_MGMT_SLEEP_MODE);
+    pwr_mgmt_mode_set(PMR_MGMT_ACTIVE_MODE);
 }

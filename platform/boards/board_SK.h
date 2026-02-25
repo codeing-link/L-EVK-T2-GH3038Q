@@ -100,8 +100,8 @@
 #define APP_GPIO_PIN3                       APP_IO_PIN_1      /* MSIO1 */
 #define APP_GPIO_PIN3_TYPE                  APP_IO_TYPE_MSIO
 /*******KEY TRIGGER & PULL MODE CONFIG*******************/
-#define APP_KEY_TRIGGER_MODE                APP_IO_MODE_IT_FALLING
-#define APP_KEY_PULL_MODE                   APP_IO_PULLUP
+#define APP_KEY_TRIGGER_MODE                APP_IO_MODE_IT_RISING
+#define APP_KEY_PULL_MODE                   APP_IO_PULLDOWN
 
 /*******LED IO CONFIG FOR SK*********************/
 #define APP_LED_NUM_0_IO                    APP_IO_PIN_4
@@ -387,6 +387,7 @@
  */
     #define BSP_KEY_UP_ID       0x00    /**< ID for UP KEY. */
     #define BSP_KEY_OK_ID       0x01    /**< ID for OK KEY. */
+    #define BSP_KEY_DOWN_ID       0x02    /**< ID for OK KEY. */
 
     #define UART_TX_BUFF_SIZE   0x400   /**< Size of app uart tx buffer. */
 /** @} */

@@ -164,7 +164,7 @@ __WEAK void app_key_evt_handler(uint8_t key_id, app_key_click_type_t key_click_t
 
 void bsp_key_init(void)
 {
-    app_key_gpio_t app_key_inst[2];
+    app_key_gpio_t app_key_inst[3];
 
     app_key_inst[0].gpio_type    = APP_KEY_UP_IO_TYPE;
     app_key_inst[0].gpio_pin     = APP_KEY_UP_PIN;
@@ -177,8 +177,14 @@ void bsp_key_init(void)
     app_key_inst[1].trigger_mode = APP_KEY_TRIGGER_MODE;
     app_key_inst[1].pull         = APP_KEY_PULL_MODE;
     app_key_inst[1].key_id       = BSP_KEY_OK_ID;
+    
+    app_key_inst[2].gpio_type    = APP_KEY_DOWN_IO_TYPE;
+    app_key_inst[2].gpio_pin     = APP_KEY_DOWN_PIN;
+    app_key_inst[2].trigger_mode = APP_KEY_TRIGGER_MODE;
+    app_key_inst[2].pull         = APP_KEY_PULL_MODE;
+    app_key_inst[2].key_id       = BSP_KEY_DOWN_ID;
 
-    app_key_init(app_key_inst, 2, app_key_evt_handler);
+    app_key_init(app_key_inst, 3, app_key_evt_handler);
 }
 
 void bsp_led_init(void)
@@ -236,5 +242,5 @@ void board_init(void)
 {
     bsp_log_init();
     bsp_key_init();
-    bsp_led_init();		// this causes external crystal not work for QFN68 CHIP. because LED takes up the crystal pin
+//    bsp_led_init();		// this causes external crystal not work for QFN68 CHIP. because LED takes up the crystal pin
 }
