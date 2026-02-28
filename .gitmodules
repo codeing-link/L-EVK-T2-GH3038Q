@@ -13,3 +13,6 @@
 [submodule "components/core_framework"]
 	path = components/core_framework
 	url = https://gitee.com/XiaoPb/core_framework.git
+[submodule "components/factory"]
+	path = components/factory
+	url = https://gitee.com/XiaoPb/factory.git
