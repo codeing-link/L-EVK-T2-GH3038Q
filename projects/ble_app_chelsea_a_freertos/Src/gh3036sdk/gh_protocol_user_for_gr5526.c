@@ -69,30 +69,30 @@
  * LOCAL FUNCTION DEFINITIONS
  *****************************************************************************************
  */
-__attribute__((weak)) void gh_protocal_lock(void)
+void gh_protocal_lock(void)
 {
     // In the scenario where multiple threads call the send function, a mutex lock is required
     // example: xSemaphoreTake(g_protocal_mutex, portMAX_DELAY);
 }
 
-__attribute__((weak)) void gh_protocal_unlock(void)
+void gh_protocal_unlock(void)
 {
     // In the scenario where multiple threads call the send function, a mutex lock is required
     // example: xSemaphoreGive(g_protocal_mutex);
 }
 
-__attribute__((weak)) void gh_protocol_delay()
+void gh_protocol_delay()
 {
     // example: delay_ms(5)
 }
 
-__attribute__((weak)) void gh_protocol_data_send(void *data, int32_t size)
+void gh_protocol_data_send(void *data, int32_t size)
 {
     // The data packaged by the goodix protocol component will be sent out through this interface
     // example: gh_comm_send((uint8_t *)data, size);
 }
 
-__attribute__((weak)) void gh_protocol_init(void)
+void gh_protocol_init(void)
 {
     GhRPCInitialInfo info;
 
@@ -104,7 +104,7 @@ __attribute__((weak)) void gh_protocol_init(void)
     GHRPC_init(info);
 }
 
-__attribute__((weak)) void gh_protocol_data_recevice(uint8_t *p_rx_buffer, uint8_t rx_len)
+void gh_protocol_data_recevice(uint8_t *p_rx_buffer, uint8_t rx_len)
 {
     GHRPC_process(p_rx_buffer, rx_len, 0);
 }

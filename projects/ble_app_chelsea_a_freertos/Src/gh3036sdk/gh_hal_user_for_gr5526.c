@@ -98,32 +98,32 @@ static const char* g_data_type[] =
  * LOCAL FUNCTION DEFINITIONS
  *****************************************************************************************
  */
-__attribute__((weak)) uint64_t gh_hal_get_timestamp(void)
+uint64_t gh_hal_get_timestamp(void)
 {
     // return bsp_timestamp_get();
     return 0;
 }
 
-__attribute__((weak)) uint32_t gh_hal_delay_ms(uint16_t ms)
+uint32_t gh_hal_delay_ms(uint16_t ms)
 {
     // bsp_delay_ms(ms);
     return 0;
 }
 
-__attribute__((weak)) uint32_t gh_hal_delay_us(uint16_t us)
+uint32_t gh_hal_delay_us(uint16_t us)
 {
     // bsp_delay_us(us);
     return 0;
 }
 
-__attribute__((weak)) int gh_hal_log_user(char *str)
+int gh_hal_log_user(char *str)
 {
     // bsp_log_out(str);
     return 0;
 }
 
 #if (GH_USE_STD_SNPRINTF == 0)
-__attribute__((weak)) int gh_hal_snprintf_user(char *p_str, size_t size, const char *p_format, ...)
+int gh_hal_snprintf_user(char *p_str, size_t size, const char *p_format, ...)
 {
     // return bsp_snprintf(p_str, size, p_format);
     return 0;
@@ -131,26 +131,26 @@ __attribute__((weak)) int gh_hal_snprintf_user(char *p_str, size_t size, const c
 #endif
 
 #if (GH_INTERFACE_TYPE == GH_INTERFACE_SPI_SW_CS || GH_INTERFACE_TYPE == GH_INTERFACE_SPI_HW_CS)
-__attribute__((weak)) uint32_t gh_hal_spi_init(void)
+uint32_t gh_hal_spi_init(void)
 {
     // bsp_spi_init();
     return 0;
 }
 
-__attribute__((weak)) uint32_t gh_hal_spi_write(uint8_t* buffer, uint16_t len)
+uint32_t gh_hal_spi_write(uint8_t* buffer, uint16_t len)
 {
     // bsp_spi_write(buffer, len);
     return 0;
 }
 
 #if (GH_INTERFACE_TYPE == GH_INTERFACE_SPI_SW_CS)
-__attribute__((weak)) uint32_t gh_hal_spi_read(uint8_t* buffer, uint16_t len)
+uint32_t gh_hal_spi_read(uint8_t* buffer, uint16_t len)
 {
     // bsp_spi_read(buffer, len);
     return 0;
 }
 
-__attribute__((weak)) uint32_t gh_hal_spi_cs_ctrl(uint8_t level)
+uint32_t gh_hal_spi_cs_ctrl(uint8_t level)
 {
     // bsp_spi_cs_pin_ctrl(level);
     return 0;
@@ -158,7 +158,7 @@ __attribute__((weak)) uint32_t gh_hal_spi_cs_ctrl(uint8_t level)
 #endif
 
 #if (GH_INTERFACE_TYPE == GH_INTERFACE_SPI_HW_CS)
-__attribute__((weak)) uint32_t gh_hal_spi_write_read(uint8_t* tx_buffer, uint8_t* rx_buffer, uint16_t len)
+uint32_t gh_hal_spi_write_read(uint8_t* tx_buffer, uint8_t* rx_buffer, uint16_t len)
 {
     // bsp_spi_write_read(tx_buffer, rx_buffer, len);
     return 0;
@@ -166,24 +166,24 @@ __attribute__((weak)) uint32_t gh_hal_spi_write_read(uint8_t* tx_buffer, uint8_t
 #endif
 
 #elif (GH_INTERFACE_TYPE == GH_INTERFACE_I2C)
-__attribute__((weak)) uint32_t gh_hal_i2c_init(void)
+uint32_t gh_hal_i2c_init(void)
 {
     return 0;
 }
 
-__attribute__((weak)) uint32_t gh_hal_i2c_write(uint8_t i2c_slaver_id, uint8_t* p_buffer, uint16_t len)
+uint32_t gh_hal_i2c_write(uint8_t i2c_slaver_id, uint8_t* p_buffer, uint16_t len)
 {
     return 0;
 }
 
-__attribute__((weak)) uint32_t gh_hal_i2c_read(uint8_t i2c_slaver_id, uint8_t* p_buffer, uint16_t len)
+uint32_t gh_hal_i2c_read(uint8_t i2c_slaver_id, uint8_t* p_buffer, uint16_t len)
 {
     return 0;
 }
 #endif
 
 #if (GH_ISR_MODE == INTERRUPT_MODE)
-__attribute__((weak)) uint32_t gh_hal_int_pin_init(void)
+uint32_t gh_hal_int_pin_init(void)
 {
     // bsp_sensor_int_pin_init();
     return 0;
@@ -191,20 +191,20 @@ __attribute__((weak)) uint32_t gh_hal_int_pin_init(void)
 #endif
 
 #if (GH_SUPPORT_HARD_RESET)
-__attribute__((weak)) uint32_t gh_hal_reset_pin_init(void)
+uint32_t gh_hal_reset_pin_init(void)
 {
     // bsp_sensor_reset_pin_init();
     return 0;
 }
 
-__attribute__((weak)) uint32_t gh_hal_reset_pin_ctrl(uint8_t level)
+uint32_t gh_hal_reset_pin_ctrl(uint8_t level)
 {
     // bsp_sensor_reset_pin_ctrl(level);
     return 0;
 }
 #endif
 
-__attribute__((weak)) uint32_t gh_hal_isr_event_publish(gh_hal_isr_status_t *p_event)
+uint32_t gh_hal_isr_event_publish(gh_hal_isr_status_t *p_event)
 {
     /* Get interrupt event from here */
     uint16_t *p_payload = (uint16_t *)p_event;
@@ -221,7 +221,7 @@ __attribute__((weak)) uint32_t gh_hal_isr_event_publish(gh_hal_isr_status_t *p_e
     return 0;
 }
 
-__attribute__((weak)) uint32_t gh_hal_fifo_data_publish(uint8_t *p_data, uint16_t size)
+uint32_t gh_hal_fifo_data_publish(uint8_t *p_data, uint16_t size)
 {
     /* Get fifo rawadata from here, */
     /* If the customer selects the gsensor synchronization mode, start reading gsensor data */
@@ -238,7 +238,7 @@ __attribute__((weak)) uint32_t gh_hal_fifo_data_publish(uint8_t *p_data, uint16_
     return 0;
 }
 
-__attribute__((weak)) void gh_data_get_callback(gh_data_t *p_gh_data, uint16_t len)
+void gh_data_get_callback(gh_data_t *p_gh_data, uint16_t len)
 {
 #if (0 == GH_USE_SDK_APP)
 

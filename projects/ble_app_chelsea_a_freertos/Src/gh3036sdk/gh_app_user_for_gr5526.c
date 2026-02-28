@@ -84,12 +84,12 @@
  *****************************************************************************************
  */
 
-__attribute__((weak)) uint32_t gh_demo_int_process(void)
+uint32_t gh_demo_int_process(void)
 {
     return gh_hal_isr();
 }
 
-__attribute__((weak)) uint32_t gh_demo_config_ctrl(gh_hal_config_ctrl_t *p_config_ctrl)
+uint32_t gh_demo_config_ctrl(gh_hal_config_ctrl_t *p_config_ctrl)
 {
     switch (p_config_ctrl->op)
     {
@@ -108,7 +108,7 @@ __attribute__((weak)) uint32_t gh_demo_config_ctrl(gh_hal_config_ctrl_t *p_confi
     return 0;
 }
 
-__attribute__((weak)) uint32_t gh_demo_sample_ctrl(gh_hal_sample_ctrl_t *p_sample_ctrl)
+uint32_t gh_demo_sample_ctrl(gh_hal_sample_ctrl_t *p_sample_ctrl)
 {
     switch (p_sample_ctrl->op)
     {
@@ -318,7 +318,7 @@ uint32_t gh_demo_data_log(gh_func_frame_t *p_frame)
 }
 #endif
 
-__attribute__((weak)) uint32_t gh_demo_data_publish(gh_func_frame_t *p_frame)
+uint32_t gh_demo_data_publish(gh_func_frame_t *p_frame)
 {
 #if (1 == GH_PROTOCOL_EN)
     gh_protocol_process(p_frame);
@@ -492,7 +492,7 @@ __attribute__((weak)) uint32_t gh_demo_data_publish(gh_func_frame_t *p_frame)
 }
 
 #if (GH_MTSS_EN)
-__attribute__((weak)) uint32_t gh_demo_mtss_event_publish(gh_action_event_e evt, uint64_t timestamp)
+uint32_t gh_demo_mtss_event_publish(gh_action_event_e evt, uint64_t timestamp)
 {
     switch (evt)
     {
@@ -534,7 +534,7 @@ __attribute__((weak)) uint32_t gh_demo_mtss_event_publish(gh_action_event_e evt,
 }
 #else
 
-__attribute__((weak)) uint32_t gh_demo_action_event_publish(gh_action_event_e evt, uint64_t timestamp)
+uint32_t gh_demo_action_event_publish(gh_action_event_e evt, uint64_t timestamp)
 {
     switch (evt)
     {
@@ -589,20 +589,20 @@ __attribute__((weak)) uint32_t gh_demo_action_event_publish(gh_action_event_e ev
 #endif
 
 #if (1 == GH_APP_MIPS_STA_EN)
-__attribute__((weak)) uint64_t gh_demo_app_mips_ts_get(void)
+uint64_t gh_demo_app_mips_ts_get(void)
 {
     return 0;
 }
 #endif
 
 #if ((GH_FUSION_MODE_SEL) == (GH_FUSION_MODE_SYNC))
-__attribute__((weak)) uint32_t gh_move_det_timer_start(void)
+uint32_t gh_move_det_timer_start(void)
 {
     //bsp_gs_timer_start();
     return 0;
 }
 
-__attribute__((weak)) uint32_t gh_move_det_timer_stop(void)
+uint32_t gh_move_det_timer_stop(void)
 {
     //bsp_gs_timer_stop();
     return 0;
