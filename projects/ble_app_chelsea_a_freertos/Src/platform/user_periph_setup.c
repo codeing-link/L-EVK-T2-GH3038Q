@@ -131,10 +131,6 @@ static void log_store_init(void)
 }
 #endif
 
-void app_key_evt_handler(uint8_t key_id, app_key_click_type_t key_click_type)
-{
-    APP_LOG_INFO("[app_key]: id = %d, type = %d", key_id, key_click_type);
-}
 
 void app_periph_init(void)
 {

@@ -400,8 +400,8 @@
  * @{
  */
     #define BSP_KEY_UP_ID       0x00    /**< ID for UP KEY. */
-    #define BSP_KEY_OK_ID       0x01    /**< ID for OK KEY. */
-    #define BSP_KEY_DOWN_ID       0x02    /**< ID for OK KEY. */
+    #define BSP_KEY_OK_ID       0x02    /**< ID for OK KEY. */
+    #define BSP_KEY_DOWN_ID       0x01    /**< ID for OK KEY. */
 
     #define UART_TX_BUFF_SIZE   0x400   /**< Size of app uart tx buffer. */
 /** @} */

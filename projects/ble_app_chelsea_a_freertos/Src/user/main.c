@@ -54,6 +54,7 @@
 #include "pmu_calibration.h"
 #include "app_rtc.h"
 #include "dfu_port.h"
+#include "board_SK.h"
 
 #include "app_thread.h"
 /*
@@ -188,3 +189,38 @@ int main(void)
     vTaskStartScheduler();                                          /*< freertos run all tasks*/
     for (;;);                                                       /*< Never perform here */
 }
+
+
+
+
+void app_key_evt_handler(uint8_t key_id, app_key_click_type_t key_click_type)
+{
+    
+    switch (key_id){
+        case BSP_KEY_UP_ID: {
+            if (APP_KEY_SINGLE_CLICK == key_click_type) {
+                health_start_event_send(HEALTH_MODE_HR|HEALTH_MODE_HRV, false);
+            } else if (APP_KEY_DOUBLE_CLICK == key_click_type) {
+                health_stop_event_send(HEALTH_MODE_HR|HEALTH_MODE_HRV, false);
+            } 
+        } break;
+
+        case BSP_KEY_DOWN_ID: {
+            if (APP_KEY_SINGLE_CLICK == key_click_type) {
+                health_start_event_send(HEALTH_MODE_SPO2, false);
+            } else if (APP_KEY_DOUBLE_CLICK == key_click_type) {
+                health_stop_event_send(HEALTH_MODE_SPO2, false);
+            } 
+        } break;
+        
+        case BSP_KEY_OK_ID: {
+            if (APP_KEY_SINGLE_CLICK == key_click_type) {
+                health_start_event_send(HEALTH_MODE_TEST1, false);
+            } else if (APP_KEY_DOUBLE_CLICK == key_click_type) {
+                health_stop_event_send(HEALTH_MODE_TEST1, false);
+            }
+        } break;
+        default: break;
+    }
+}
+
