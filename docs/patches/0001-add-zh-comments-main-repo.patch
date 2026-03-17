@@ -1,0 +1,880 @@
+diff --git a/README.md b/README.md
+index 575605f..78853bf 100644
+--- a/README.md
++++ b/README.md
+@@ -1,38 +1,348 @@
+ # L-EVK-T2-GH3038Q
+ 
+-#### 介绍
+-项目代号：L-EVK-T2-GH3038Q
+-文档：https://alidocs.dingtalk.com/i/nodes/1DKw2zgV2P7D273GsDR4Xbpp8B5r9YAn?utm_scene=team_space
++> **项目代号**：L-EVK-T2-GH3038Q  
++> **平台**：Goodix GR5526 BLE SoC + FreeRTOS  
++> **传感器**：GH3036（光电传感器，支持 HR / HRV / SpO2 / ADT / ECG 等）  
++> **文档**：https://alidocs.dingtalk.com/i/nodes/1DKw2zgV2P7D273GsDR4Xbpp8B5r9YAn
+ 
+-#### 软件架构
+-软件架构说明
++---
+ 
++## 软件架构
+ 
+-#### 安装教程
++本项目基于 **GR5526 BLE SoC + FreeRTOS** 构建，集成了 Goodix GH3036 健康传感器 SDK，采用消息队列驱动的单线程事件循环架构。
+ 
+-1.  xxxx
+-2.  xxxx
+-3.  xxxx
++### 整体分层结构
+ 
+-#### 使用说明
++```
++┌─────────────────────────────────────────────────────────┐
++│                     应用业务层                            │
++│  main.c  user_app.c  app_thread.c  app_thread_health.c  │
++├─────────────────────────────────────────────────────────┤
++│                  传感器适配/驱动层                         │
++│   gh_demo.c  gh_hal_user_for_gr5526.c                   │
++│   gh_app_user_for_gr5526.c  gh_protocol_user_for_gr5526.c│
++├─────────────────────────────────────────────────────────┤
++│                   GH Health SDK（库）                     │
++│   components/gh3036_sdk/gh_algo  gh_app  gh_hal  gh_protocol│
++├─────────────────────────────────────────────────────────┤
++│               GR5526 Platform SDK（库）                   │
++│              platform/gr5526_sdk/  （只读 API）           │
++└─────────────────────────────────────────────────────────┘
++```
+ 
+-1.  xxxx
+-2.  xxxx
+-3.  xxxx
++### FreeRTOS 任务架构
+ 
+-#### 参与贡献
++| 任务名称           | 优先级                     | 栈大小  | 职责说明                              |
++|--------------------|----------------------------|---------|---------------------------------------|
++| `create_task`      | 0（最低，启动后自删除）     | 512W    | 系统初始化任务，完成后自删除           |
++| `app_thread`       | APP_THREAD_PRIORITY        | 自定义  | **核心业务事件循环**（传感器+BLE事件） |
++| `dfu_schedule_task`| configMAX_PRIORITIES - 2   | 256W    | BLE OTA 固件升级调度                  |
++| `log_store_dump_task`| configMAX_PRIORITIES - 3 | 512W    | 日志 Flash 存储（可选编译）           |
+ 
+-1.  Fork 本仓库
+-2.  新建 Feat_xxx 分支
+-3.  提交代码
+-4.  新建 Pull Request
++---
+ 
++## 初始化流程
+ 
+-#### 特技
++### GH3036 传感器初始化调用链
+ 
+-1.  使用 Readme\_XXX.md 来支持不同的语言，例如 Readme\_en.md, Readme\_zh.md
+-2.  Gitee 官方博客 [blog.gitee.com](https://blog.gitee.com)
+-3.  你可以 [https://gitee.com/explore](https://gitee.com/explore) 这个地址来了解 Gitee 上的优秀开源项目
+-4.  [GVP](https://gitee.com/gvp) 全称是 Gitee 最有价值开源项目，是综合评定出的优秀开源项目
+-5.  Gitee 官方提供的使用手册 [https://gitee.com/help](https://gitee.com/help)
+-6.  Gitee 封面人物是一档用来展示 Gitee 会员风采的栏目 [https://gitee.com/gitee-stars/](https://gitee.com/gitee-stars/)
++```
++main()
++ ├─ app_periph_init()          // 外设初始化（SPI/GPIO/UART/RTC）
++ ├─ ble_stack_init()           // BLE协议栈初始化
++ └─ xTaskCreate(vStartTasks)   // 创建启动任务
++      └─ vStartTasks()
++           ├─ app_calendar_init()   // 初始化RTC日历时钟（1s定时）
++           └─ app_thread_init()     // 创建核心业务线程
++                └─ app_thread()
++                     ├─ app_mqueue_init()        // 创建消息队列（容量20）
++                     ├─ health_register_api()    // 注册GH3036驱动函数指针
++                     │    └─ health_register_api_ctx(
++                     │          gh_app_demo_init,     // 初始化
++                     │          gh_app_demo_start,    // 启动采样
++                     │          gh_app_demo_stop,     // 停止采样
++                     │          gh_app_demo_int_process, // 中断处理
++                     │          gh_app_demo_cfg_switch)  // 配置切换
++                     ├─ 发送 MQ_EVENT_HEALTH_INIT
++                     │    └─ health_chip_init()
++                     │         └─ gh_app_demo_init()
++                     │              ├─ gh_demo_init()           // SDK核心初始化
++                     │              ├─ gh_hal_service_init()    // SPI/INT引脚初始化
++                     │              └─ gh_app_demo_cfg_switch(0) // 下载默认寄存器配置
++                     └─ 进入事件循环 while(1)
++```
++
++### 标志性状态：ADT（佩戴检测）自动触发
++
++系统初始化完成后会自动启动 `HEALTH_MODE_ADT`（佩戴检测），当检测到用户佩戴后：
++1. 触发 `WEAR_EVENT_ON_ADT` 事件
++2. 自动启动 `HEALTH_MODE_NADT`（精细佩戴检测）
++3. 如有 `ready_mode` 中待启动的功能，自动开始测量
++
++---
++
++## 数据交互流程
++
++### GH3036 传感器数据 → BLE 传输路径
++
++```
++GH3036 传感器 (SPI接口)
++  │  [INT引脚中断]
++  ▼
++gh_int_callback()  ──ISR──▶  app_mqueue_send(MQ_EVENT_HEALTH_INT_UPDATE)
++                                     │
++                                     ▼  [app_thread 事件循环]
++                              health_event_process()
++                                     │
++                                     ▼
++                              health_interrupt_process()
++                                     │
++                                     ▼
++                              gh_app_demo_int_process()
++                                     │
++                                     ▼
++                              gh_hal_isr()  ──SPI读取──▶ GH3036 FIFO
++                                     │
++                                     ▼
++                              gh_hal_fifo_data_publish()  // 原始PPG数据
++                                     │
++                                     ▼
++                              gh_demo_ghealth_data_set()  // 送入算法
++                                     │
++                                     ▼
++                              GH算法库运算 (HR/HRV/SpO2)
++                                     │
++                                     ▼
++                              gh_demo_data_publish()      // 算法结果发布
++                                     │
++                            ┌────────┴─────────┐
++                            ▼                   ▼
++                   gh_protocol_process()   health_queue_algo_send()
++                   (Goodix私有协议打包)    (通过消息队列推送到App层)
++                            │                   │
++                            ▼                   ▼
++                   gh_protocol_data_send()  health_algo_data_hook()
++                   (待接入BLE发送接口)      (日志打印HR/SpO2/HRV结果)
++```
++
++### 按键触发测量示例
++
++| 按键操作   | 发送事件                              | 最终效果             |
++|------------|---------------------------------------|----------------------|
++| UP 单击    | `health_start_event_send(HR\|HRV)`   | 启动心率+心率变异性  |
++| UP 双击    | `health_stop_event_send(HR\|HRV)`    | 停止心率+心率变异性  |
++| DOWN 单击  | `health_start_event_send(SPO2)`      | 启动血氧饱和度测量   |
++| DOWN 双击  | `health_stop_event_send(SPO2)`       | 停止血氧饱和度测量   |
++
++---
++
++## 目录结构
++
++```
++l-evk-t2-gh3038-q-qb/
++├── projects/
++│   └── ble_app_chelsea_a_freertos/       # 主应用工程（本工程核心）
++│       └── Src/
++│           ├── user/
++│           │   ├── main.c               # 系统入口：外设初始化、BLE启动、任务创建
++│           │   ├── user_app.c           # BLE事件处理、GAP参数、广播包配置
++│           │   ├── user_app.h
++│           │   ├── FreeRTOSConfig.h     # FreeRTOS配置（堆大小、优先级数量等）
++│           │   └── watcher.c            # FreeRTOS任务运行时统计（调试工具）
++│           ├── gh3036sdk/               # GH3036 SDK平台适配层
++│           │   ├── gh_demo.c            # ★ 传感器初始化/启停控制核心
++│           │   ├── gh_demo.h
++│           │   ├── gh_hal_user_for_gr5526.c  # GR5526平台HAL实现（SPI/INT/时间戳）
++│           │   ├── gh_hal_io_config_for_gr5526.h  # IO引脚配置宏定义
++│           │   ├── gh_app_user_for_gr5526.c  # 算法结果发布、佩戴事件处理
++│           │   ├── gh_protocol_user_for_gr5526.c  # 通信协议适配
++│           │   ├── gh_reg_lists.c       # GH3036寄存器配置列表
++│           │   └── gh_reg_lists.h
++│           └── sensor/
++│               └── lis2dw12/            # 加速度计驱动（用于运动伪影抑制）
++│                   ├── lis2dw12.c
++│                   └── lis2dw12.h
++│
++├── components/
++│   ├── core_framework/                  # 核心应用框架（事件队列+线程管理）
++│   │   ├── inc/
++│   │   │   ├── app_thread.h             # 主线程接口
++│   │   │   ├── app_thread_health.h      # 健康模块事件处理接口
++│   │   │   ├── app_mqueue.h             # 消息队列接口
++│   │   │   ├── app_mqueue_health.h      # 健康模块消息定义
++│   │   │   └── app_health_type_for_chealse_a.h  # Chelsea A平台模式枚举
++│   │   └── src/
++│   │       ├── app_thread.c             # ★ 应用主事件循环
++│   │       ├── app_thread_health.c      # ★ 健康模块事件处理（状态机）
++│   │       ├── app_mqueue.c             # 消息队列实现
++│   │       └── app_mqueue_health.c      # 健康模块消息发送/内存管理
++│   ├── gh3036_sdk/                      # GH Health SDK（子模块，只读）
++│   │   ├── gh_algo/                     # 心率/SpO2/HRV算法库（预编译）
++│   │   ├── gh_app/                      # 算法框架应用层
++│   │   ├── gh_hal/                      # 硬件抽象层接口
++│   │   └── port/                        # 平台移植接口
++│   └── sensors/                         # 运动传感器驱动（子模块）
++│       └── sensor/
++│           └── lis2dw12/                # ST LIS2DW12 加速度计
++│
++└── platform/
++    └── gr5526_sdk/                      # Goodix GR5526 官方SDK（只读，不修改）
++```
++
++---
++
++## 关键配置文件
++
++### IO 引脚配置（`gh_hal_io_config_for_gr5526.h`）
++
++| 信号       | IO类型          | 引脚          | 说明             |
++|------------|-----------------|---------------|------------------|
++| GH_RST     | APP_IO_TYPE_GPIOA | APP_IO_PIN_10 | GH3036 硬件复位  |
++| GH_INT     | APP_IO_TYPE_AON   | APP_IO_PIN_0  | GH3036 中断输入  |
++| SPI_CS     | APP_IO_TYPE_GPIOA | APP_IO_PIN_7  | SPI 片选（软件控制）|
++| SPI_CLK    | APP_IO_TYPE_GPIOA | APP_IO_PIN_4  | SPI 时钟         |
++| SPI_MOSI   | APP_IO_TYPE_GPIOA | APP_IO_PIN_5  | SPI 数据输出     |
++| SPI_MISO   | APP_IO_TYPE_GPIOA | APP_IO_PIN_6  | SPI 数据输入     |
++
++> 支持软件 SPI 模式（定义 `CHEALSE_A_SOFT_SPI=1`）和 DMA 加速 SPI 模式。
++
++### BLE 广播配置（`user_app.c`）
++
++- **设备名称**：`Goodix_Tem_OS`
++- **广播间隔**：100ms（慢速广播，160×0.625ms）
++- **已注册服务**：OTA 服务（固件升级）
++- **连接参数**：200ms–325ms 连接间隔，4s 超时
++
++### 自动测量定时器（`app_thread_health.h`）
++
++| 定时器              | 默认时间 | 说明               |
++|---------------------|----------|--------------------|
++| `AutoStartTimer`    | 5 分钟   | 自动启动心率测量   |
++| `AutoStopTimer`     | 2 分钟   | 自动停止心率测量   |
++
++---
++
++## 开发环境
++
++### 编译工具支持
++- **Keil MDK 5**：`projects/ble_app_chelsea_a_freertos/Keil_5/`
++- **GCC/Make**：`projects/ble_app_chelsea_a_freertos/GCC/`
++
++### 关键宏开关
++
++| 宏定义                  | 说明                                      |
++|-------------------------|-------------------------------------------|
++| `GH_INTERFACE_TYPE`     | 通信接口：`GH_INTERFACE_SPI_SW_CS` 或 `GH_INTERFACE_I2C` |
++| `CHEALSE_A_SOFT_SPI`    | =1 启用软件SPI；=0 使用硬件SPI+DMA       |
++| `GH_SUPPORT_HARD_RESET` | 是否使用硬件复位引脚控制GH3036            |
++| `GH_ISR_MODE`           | `INTERRUPT_MODE`：使用GPIO中断触发数据读取 |
++| `GH_PROTOCOL_EN`        | =1 启用Goodix私有通信协议                  |
++| `GH_USE_SDK_APP`        | =1 使用SDK算法框架                         |
++| `APP_LOG_STORE_ENABLE`  | 启用日志Flash存储                          |
++
++---
++
++## 扩展开发指南
++
++### 新增健康测量功能
++1. 在 `gh_reg_lists.c` 中添加对应的寄存器配置
++2. 在 `app_health_type_for_chealse_a.h` 中添加功能枚举映射
++3. 在 `app_thread_health.c` 的 `health_algo_data_hook()` 中添加结果处理逻辑
++4. 在 `main.c` 的 `app_key_evt_handler()` 中绑定按键触发
++
++### 接入 BLE 数据发送
++在 `gh_protocol_user_for_gr5526.c` 的 `gh_protocol_data_send()` 中调用 BLE 通知接口：
++```c
++void gh_protocol_data_send(void *data, int32_t size)
++{
++    // 调用BLE通知接口发送算法结果
++    health_bt_service_send((uint8_t*)data, (uint16_t)size);
++}
++```
++
++### 调试技巧
++- 使能 `GH_LOG_DEBUG_ENABLE` 宏开启SDK内部调试日志
++- 使能 `GH_DEMO_DATA_LOG_EN` 查看每帧PPG原始数据和AGC状态
++- `watcher.c` 中的 `Goodix_Watcher_Task()` 会每100ms打印 FreeRTOS 任务运行时统计
++
++---
++
++## 代码注释补丁包
++
++本仓库在 [`docs/patches/`](docs/patches/) 目录下提供了一个**一键式代码注释补丁**，
++包含对以下 4 个核心文件添加的详细中文架构注释：
++
++| 补丁覆盖的文件 | 注释内容 |
++|----------------|---------|
++| `projects/.../Src/user/main.c` | 系统启动流程、RTC初始化、DFU信号量、按键映射 |
++| `projects/.../Src/gh3036sdk/gh_demo.c` | GH3036初始化步骤、函数指针注册原理、start/stop逻辑 |
++| `components/core_framework/src/app_thread.c` | 事件循环设计、事件分发机制、各模块初始化顺序 |
++| `README.md` | 完整项目文档（当前文件） |
++
++### 补丁文件说明
++
++```
++docs/patches/
++├── 0001-add-zh-comments-main-repo.patch   # 主仓库补丁（main.c / gh_demo.c / README.md）
++└── 0002-add-zh-comments-core-framework.patch  # 子模块补丁（app_thread.c）
++```
++
++### 一键应用补丁
++
++> **前提**：确保工作区干净（`git status` 无未提交修改）
++
++```bash
++# 第一步：进入项目根目录
++cd /path/to/l-evk-t2-gh3038-q-qb
++
++# 第二步：应用主仓库补丁（main.c / gh_demo.c / README.md）
++git apply docs/patches/0001-add-zh-comments-main-repo.patch
++
++# 第三步：应用子模块补丁（components/core_framework/src/app_thread.c）
++git -C components/core_framework apply ../../docs/patches/0002-add-zh-comments-core-framework.patch
++```
++
++### 验证补丁已应用
++
++```bash
++# 检查主仓库
++git diff --stat
++
++# 检查子模块
++git -C components/core_framework diff --stat
++```
++
++### 回滚补丁（如需撤销）
++
++```bash
++# 撤销主仓库补丁
++git apply -R docs/patches/0001-add-zh-comments-main-repo.patch
++
++# 撤销子模块补丁
++git -C components/core_framework apply -R ../../docs/patches/0002-add-zh-comments-core-framework.patch
++```
++
++### 常见问题
++
++**Q：打补丁时报 `error: patch does not apply`**
++
++补丁是基于特定 commit（`7f4d91c`）生成的。若当前代码已有改动，可加 `--3way` 参数尝试三路合并：
++```bash
++git apply --3way docs/patches/0001-add-zh-comments-main-repo.patch
++git -C components/core_framework apply --3way ../../docs/patches/0002-add-zh-comments-core-framework.patch
++```
++
++**Q：子模块路径不对**
++
++确认子模块已初始化：
++```bash
++git submodule update --init --recursive
++```
++
++---
++
++## 参与贡献
++
++1. Fork 本仓库
++2. 新建 `Feat_xxx` 或 `Fix_xxx` 分支
++3. 提交代码并添加详细注释
++4. 新建 Pull Request，描述变更内容
+diff --git a/projects/ble_app_chelsea_a_freertos/Src/gh3036sdk/gh_demo.c b/projects/ble_app_chelsea_a_freertos/Src/gh3036sdk/gh_demo.c
+index b4d5fb1..d8d283d 100644
+--- a/projects/ble_app_chelsea_a_freertos/Src/gh3036sdk/gh_demo.c
++++ b/projects/ble_app_chelsea_a_freertos/Src/gh3036sdk/gh_demo.c
+@@ -1,16 +1,53 @@
++/**
++ * @file gh_demo.c
++ * @brief GH3036 传感器演示初始化与控制封装（GR5526平台专用）
++ *
++ * 本文件是 GH Health SDK 与上层应用框架（app_thread / health_event_process）之间的
++ * 适配中间层，主要职责：
++ *
++ *   1. 封装 SDK 的 init/start/stop/int_process/cfg_switch 接口
++ *   2. 通过 health_register_api() 将上述 5 个函数指针注册到 app_thread_health 的
++ *      health_api_ctx_t 中，供事件驱动框架调用
++ *   3. 维护 s_func_en（功能使能位掩码）与 current_cfg_index（当前配置索引）
++ *      两个关键状态变量
++ *
++ * GH3036 初始化调用链：
++ *   MQ_EVENT_HEALTH_INIT
++ *     -> health_chip_init()          (app_thread_health.c)
++ *        -> api_ctx.afe_init()       -> gh_app_demo_init()
++ *              -> gh_demo_init()          初始化GH SDK核心
++ *              -> gh_hal_service_init()   初始化HAL层（SPI/INT引脚）
++ *              -> gh_demo_config_write()  下载寄存器配置列表
++ */
+ 
+ #include "gh_demo.h"
+ #include "gh_reg_lists.h"
+ 
+ #include "app_thread.h"
+ 
++/** 传感器功能使能位掩码（bit对应各健康功能：HR/HRV/SpO2/ADT等） */
+ static gh_function_en_union_t s_func_en; 
++
++/** 当前已下载到芯片的寄存器配置列表索引（255表示未初始化） */
+ static uint8_t current_cfg_index = 255;
++
++/** GH SDK 初始化完成标志（0=未初始化, 1=已初始化） */
+ static uint8_t s_init_flag = 0;
+ 
++/**
++ * @brief 初始化 GH3036 传感器（由 health_chip_init 通过函数指针调用）
++ *
++ * 完成以下步骤：
++ *   1. gh_demo_init()         - 初始化GH SDK内核（分配内存、清零状态）
++ *   2. gh_hal_service_init()  - 初始化HAL服务层（SPI总线、INT中断引脚、RESET引脚）
++ *   3. gh_protocol_init()     - （可选）初始化Goodix私有通信协议层
++ *   4. gh_app_demo_cfg_switch(0) - 下载默认配置（g_reg_lists[0]）到GH3036芯片寄存器
++ *   5. gh_demo_function_get() - 读取当前芯片支持的功能位（用于调试验证）
++ */
+ void gh_app_demo_init(void)
+ {
+     int ret = GH_API_OK;
++    /* 步骤1: 初始化GH SDK核心 */
+     if(GH_API_OK == gh_demo_init())
+     {
+         GH_LOG_LVL_DEBUG("gh demo init ok!\r\n");
+@@ -20,6 +57,7 @@ void gh_app_demo_init(void)
+         GH_LOG_LVL_ERROR("gh demo init fail!\r\n");
+         ret = GH_API_INIT_FAIL_ALREADY_INIT;
+     }
++    /* 步骤2: 初始化HAL服务（SPI/I2C总线 + 中断引脚） */
+     ret = GH_RET_HAL_ERR_GET(gh_hal_service_init());
+     if(GH_SERVICE_OK == ret)
+     {
+@@ -27,10 +65,10 @@ void gh_app_demo_init(void)
+     }
+     else
+     {
+-        
+         GH_LOG_LVL_ERROR("gh hal service init fail = %d!\r\n", ret);
+     }
+ #if (1 == GH_PROTOCOL_EN)
++    /* 步骤3: （可选）初始化Goodix RPC通信协议 */
+     gh_protocol_init();
+ #endif
+     GH_LOG_LVL_DEBUG("SDK version: %s\r\n", gh_sdk_version_get());
+@@ -39,13 +77,15 @@ void gh_app_demo_init(void)
+     {
+         s_init_flag = 1;
+         gh_hal_delay_ms(10);
++        /* 步骤4: 下载默认寄存器配置（索引0）到GH3036芯片 */
+         gh_app_demo_cfg_switch(0);
+         gh_hal_delay_ms(10); 
+         GH_LOG_LVL_DEBUG("gh demo config download ok!\r\n");
+         s_func_en.bits = 0;
++        /* 步骤5: 读取芯片支持的功能位并打印（调试用） */
+         gh_demo_function_get(&s_func_en);
+         GH_LOG_LVL_DEBUG("s_func_en.bits = %X!\r\n", s_func_en.bits);
+-        s_func_en.bits = 0;
++        s_func_en.bits = 0;  /* 清零，等待应用层主动设置功能位 */
+     }
+     else 
+     {
+@@ -53,6 +93,9 @@ void gh_app_demo_init(void)
+     }
+ }
+ 
++/**
++ * @brief 反初始化 GH3036（停止所有采样，释放SDK内部资源）
++ */
+ void gh_app_demo_deinit(void)
+ {
+     if(GH_API_OK == gh_demo_deinit())
+@@ -66,58 +109,107 @@ void gh_app_demo_deinit(void)
+     }
+ }
+ 
++/**
++ * @brief 启动指定健康功能（由 health_start_mode 通过函数指针调用）
++ *
++ * 通过或操作累积功能位，同时使能加速度计辅助（gsensor），
++ * 然后调用 gh_demo_function_ctrl() 将功能位写入芯片使其开始采样。
++ *
++ * @param mode 功能掩码（HEALTH_MODE_HR / HEALTH_MODE_SPO2 / HEALTH_MODE_HRV 等）
++ *             对应 GH SDK 中的 GH_FUNCTION_HR / GH_FUNCTION_SPO2 等枚举值
++ */
+ void gh_app_demo_start(uint32_t mode)
+ {
+     if (0 == s_init_flag) {
+         GH_LOG_LVL_ERROR("[%s]gh sdk no init!\r\n", __FUNCTION__);
+         return;
+     }
+-    s_func_en.bits |= mode;
++    s_func_en.bits |= mode;  /* 累积功能位（支持同时启动多个功能） */
+     gh_assist_en_union_t assist;
+     assist.bits = 0;
+-    assist.assist.assist_gsensor_en = 1;
++    assist.assist.assist_gsensor_en = 1;  /* 使能加速度计辅助（运动伪影抑制） */
+     gh_demo_assist_config(&s_func_en, &assist);
++    /* 将功能位写入SDK并启动芯片采样 */
+     gh_demo_function_ctrl(&s_func_en);
+ }
+ 
++/**
++ * @brief 停止指定健康功能（由 health_stop_mode 通过函数指针调用）
++ *
++ * @param mode 要停止的功能掩码
++ */
+ void gh_app_demo_stop(uint32_t mode)
+ {
+     if (0 == s_init_flag) {
+         GH_LOG_LVL_ERROR("[%s]gh sdk no init!\r\n", __FUNCTION__);
+         return;
+     }
+-    s_func_en.bits &= ~mode;
+-    gh_demo_function_ctrl(&s_func_en);
++    s_func_en.bits &= ~mode;         /* 清除对应功能位 */
++    gh_demo_function_ctrl(&s_func_en); /* 更新芯片采样功能配置 */
+ }
+ 
++/**
++ * @brief 切换 GH3036 寄存器配置列表（用于切换测量参数集）
++ *
++ * GH3036 支持多套寄存器配置（存储在 g_reg_lists[]），例如：
++ *   - 配置0：标准心率测量参数
++ *   - 配置1：高精度SpO2参数
++ * 每次切换会将整个寄存器列表重新下载到芯片，切换前无需手动停止采样。
++ *
++ * @param index 配置索引（需 < g_reg_lists_max_size）
++ */
+ void gh_app_demo_cfg_switch(uint8_t index)
+ {
+     if (0 == s_init_flag) {
+         GH_LOG_LVL_ERROR("[%s]gh sdk no init!\r\n", __FUNCTION__);
+         return;
+     }
++    /* 仅在索引变化时才下载，避免重复写入带来的延迟 */
+ 	if ((index != current_cfg_index) && (index < g_reg_lists_max_size)) {
+         current_cfg_index = index;
++        /* 将配置列表中的寄存器数组写入GH3036芯片 */
+         gh_demo_config_write ((gh_config_reg_t *) g_reg_lists[index].reg_cfg, g_reg_lists[index].reg_cfg_len);
+     }
+ }
+ 
++/**
++ * @brief GH3036 中断处理（由 health_interrupt_process 通过函数指针调用）
++ *
++ * 当 GH3036 的 INT 引脚触发中断时（通过 gh_int_callback -> MQ_EVENT_HEALTH_INT_UPDATE
++ * 消息路径到达），调用此函数在应用任务上下文中（非ISR）处理中断。
++ *
++ * gh_hal_isr() 内部会：
++ *   1. 读取 FIFO 数据 -> 触发 gh_hal_fifo_data_publish
++ *   2. 调用算法处理  -> 触发 gh_demo_data_publish（结果发布）
++ */
+ void gh_app_demo_int_process(void)
+ {
+     if (0 == s_init_flag) {
+         GH_LOG_LVL_ERROR("[%s]gh sdk no init!\r\n", __FUNCTION__);
+         return;
+     }
+-    gh_hal_isr();
++    gh_hal_isr();  /* 执行GH SDK中断服务例程：读FIFO + 运行算法 */
+ }
+ 
++/**
++ * @brief 注册 GH3036 驱动 API 到应用框架
++ *
++ * 将本文件中的 5 个核心函数指针注册到 health_api_ctx_t，
++ * 供 app_thread_health.c 的事件驱动框架通过统一接口调用，
++ * 实现了传感器驱动与业务框架的解耦。
++ *
++ * 调用链：
++ *   vStartTasks -> app_thread_init -> app_thread创建
++ *   -> app_thread: health_register_api()   <-- 本函数被调用
++ *   -> health_register_api_ctx(init, start, stop, int_process, cfg_switch)
++ */
+ void health_register_api(void) {
+     health_register_api_ctx(
+-        gh_app_demo_init,
+-        gh_app_demo_start,
+-        gh_app_demo_stop,
+-        gh_app_demo_int_process,
+-        gh_app_demo_cfg_switch
++        gh_app_demo_init,         /* AFE初始化 */
++        gh_app_demo_start,        /* 启动采样功能 */
++        gh_app_demo_stop,         /* 停止采样功能 */
++        gh_app_demo_int_process,  /* 中断处理 */
++        gh_app_demo_cfg_switch    /* 配置切换 */
+         );
+ }
+ 
+diff --git a/projects/ble_app_chelsea_a_freertos/Src/user/main.c b/projects/ble_app_chelsea_a_freertos/Src/user/main.c
+index c379036..ea0d69f 100644
+--- a/projects/ble_app_chelsea_a_freertos/Src/user/main.c
++++ b/projects/ble_app_chelsea_a_freertos/Src/user/main.c
+@@ -3,7 +3,18 @@
+  *
+  * @file main.c
+  *
+- * @brief main function Implementation.
++ * @brief 系统主入口文件（Main function Implementation）
++ *
++ * 本文件是 BLE + FreeRTOS 应用程序的主入口，负责：
++ *   1. 初始化外设（SPI、GPIO、RTC 等）
++ *   2. 启动 BLE 协议栈
++ *   3. 创建 FreeRTOS 初始化任务
++ *   4. 处理硬件按键事件，触发健康传感器（GH3036）的启停
++ *
++ * 典型启动顺序：
++ *   main() -> app_periph_init() -> ble_stack_init()
++ *          -> xTaskCreate(vStartTasks) -> vTaskStartScheduler()
++ *          -> vStartTasks: app_calendar_init() + app_thread_init()
+  *
+  *****************************************************************************************
+  * @attention
+@@ -56,14 +67,16 @@
+ #include "dfu_port.h"
+ #include "board_SK.h"
+ 
+-#include "app_thread.h"
++#include "app_thread.h"   /* 应用业务主线程（包含健康/IMU模块初始化与事件分发） */
++
+ /*
+  * DEFINES
+  *****************************************************************************************
+  */
+-
++/* DFU日志存储任务栈大小，单位：word（4字节） */
+ #define LOG_STORE_DUMP_TASK_STACK_SIZE  ( 512 )//unit : word
+ 
++/* DFU调度任务栈大小；GR5515平台内存较大，使用2K word */
+ #ifdef SOC_GR5515
+ #define DFU_TASK_STACK_SIZE             ( 1024 * 2 )//unit : word
+ #else
+@@ -74,30 +87,51 @@
+  * LOCAL VARIABLE DEFINITIONS
+  *****************************************************************************************
+  */
+-/**@brief Stack global variables for Bluetooth protocol stack. */
++/**@brief BLE协议栈堆内存初始化（通过宏展开为静态数组） */
+ STACK_HEAP_INIT(heaps_table);
++
++/** RTC日历时间全局变量，用于传感器时间戳基准 */
+ calendar_time_t g_calendar_time;
+ 
+ /*
+  * LOCAL FUNCTION DEFINITIONS
+  ****************************************************************************************
+  */
++/** DFU运行信号量：DFU开始时释放，驱动dfu_schedule_task执行调度 */
+ static SemaphoreHandle_t dfu_running_semaphore = NULL;
++/** DFU中断信号量：DFU结束/中止时释放，退出调度内层循环 */
+ static SemaphoreHandle_t dfu_break_semaphore = NULL;
+ 
++/**
++ * @brief DFU状态设置接口（由BLE OTA服务回调调用）
++ * @param status 0x01: DFU开始运行; 0x02: DFU中止/完成
++ *
++ * 通过信号量通知 dfu_schedule_task 进入或退出 DFU 调度循环。
++ */
+ void dfu_status_set(uint8_t status)
+ {
+     if (status == 0x01) {
++        /* DFU开始：释放running信号量，使dfu_schedule_task开始执行 */
+         if (dfu_running_semaphore != NULL) {
+             xSemaphoreGive(dfu_running_semaphore);
+         }
+     } else if (status == 0x02) {
++        /* DFU完成或中止：释放break信号量，退出dfu调度内层循环 */
+         if (dfu_break_semaphore != NULL) {
+             xSemaphoreGive(dfu_break_semaphore);
+         }
+     }
+ }
+ 
++/**
++ * @brief DFU调度任务
++ *
++ * 等待 dfu_running_semaphore 信号量，进入 DFU 固件更新调度循环。
++ * 每隔 10ms 调用一次 dfu_schedule()，直到收到 dfu_break_semaphore 才退出。
++ * 此任务优先级为 configMAX_PRIORITIES - 2（高优先级），保证OTA不被抢占。
++ *
++ * @param p_arg 未使用
++ */
+ static void dfu_schedule_task(void *p_arg)
+ {
+     if (dfu_running_semaphore == NULL) {
+@@ -108,16 +142,17 @@ static void dfu_schedule_task(void *p_arg)
+     }
+     while (1)
+     {
++        /* 阻塞等待DFU启动信号 */
+         if (xSemaphoreTake(dfu_running_semaphore, portMAX_DELAY) == pdTRUE)
+         {
+             while (1)
+             {
+-                dfu_schedule();
+-                vTaskDelay(10);
+-                xSemaphoreTake(dfu_running_semaphore, 0);
++                dfu_schedule();       /* 执行DFU调度，处理固件包接收与写Flash */
++                vTaskDelay(10);       /* 让出CPU 10ms，给BLE协议栈处理时间 */
++                xSemaphoreTake(dfu_running_semaphore, 0); /* 非阻塞清理信号量 */
+                 if (xSemaphoreTake(dfu_break_semaphore, 0) == pdTRUE)
+                 {
+-                    break;
++                    break;            /* 收到中止信号，退出DFU调度循环 */
+                 }
+             }
+         }
+@@ -125,6 +160,12 @@ static void dfu_schedule_task(void *p_arg)
+ }
+ 
+ #if APP_LOG_STORE_ENABLE
++/**
++ * @brief 日志存储转储任务
++ *
++ * 持续调用 app_log_store_schedule() 将内存中的日志数据写入Flash存储。
++ * 优先级低（configMAX_PRIORITIES - 3），不会影响传感器采集和BLE通信。
++ */
+ static void log_store_dump_task(void *p_arg)
+ {
+     while (1)
+@@ -136,48 +177,83 @@ static void log_store_dump_task(void *p_arg)
+ 
+ extern uint64_t bsp_timestamp_get(void);
+ 
++/**
++ * @brief RTC事件回调，每秒触发一次
++ *
++ * 当RTC 1秒定时到期时，向应用消息队列发送 MQ_EVENT_RTC_1S_TICK 事件。
++ * app_thread 收到该事件后会转发 IMU、健康、PHAS 模块的周期性更新事件。
++ *
++ * @param p_evt RTC事件结构体指针
++ */
+ static void app_rtc_evt_handler(app_rtc_evt_t *p_evt)
+ {
+     if (p_evt->type == APP_RTC_EVT_TICK_ALARM)
+     {
++        /* 每秒向业务消息队列发送RTC滴答，驱动传感器轮询和IMU数据上报 */
+         app_mqueue_send_event(MQ_EVENT_RTC_1S_TICK, OSAL_NO_WAIT);
+ //        APP_LOG_INFO("timestamp: %d", bsp_timestamp_get());
+     }
+ }
+ 
++/**
++ * @brief 初始化系统日历时钟（RTC）
++ *
++ * 设置初始时间（2021-12-01 01:00:00），注册RTC事件回调，并配置1000ms定时触发。
++ * RTC时间戳用作 GH3036 传感器数据的时间基准（通过 bsp_timestamp_get() 获取）。
++ */
+ static void app_calendar_init(void)
+ {
++    /* 设置初始日历时间（固件编译时间基准，实际产品应从NVM读取） */
+     g_calendar_time.year = 21;
+     g_calendar_time.mon  = 12;
+     g_calendar_time.date = 1;
+     g_calendar_time.hour = 1;
+     g_calendar_time.min  = 00;
+     g_calendar_time.sec  = 00;
+-    app_rtc_init(app_rtc_evt_handler);
+-    app_rtc_init_time(&g_calendar_time);
++    app_rtc_init(app_rtc_evt_handler);   /* 注册RTC事件回调 */
++    app_rtc_init_time(&g_calendar_time); /* 写入初始时间 */
+     
+-    app_rtc_setup_tick(1000);
++    app_rtc_setup_tick(1000);            /* 配置1000ms（1秒）定时中断 */
+ }
+ 
+ /**
+  *****************************************************************************************
+- * @brief To create two task, the one is ble-schedule, another is watcher task
++ * @brief 系统初始化任务（FreeRTOS启动后运行的第一个任务）
++ *
++ * 该任务在 FreeRTOS 调度器启动后立即执行，完成以下初始化：
++ *   1. app_calendar_init()  - 初始化RTC日历时钟
++ *   2. app_thread_init()    - 创建核心业务线程（健康/IMU/PHAS事件循环）
++ *   3. xTaskCreate(dfu_schedule_task) - 创建OTA固件升级调度任务
++ *   4. 可选：创建日志存储任务
++ *   5. 自删除，释放512word栈空间
++ *
++ * @param arg 未使用
+  *****************************************************************************************
+  */
+ static void vStartTasks(void *arg)
+ {
+-    app_calendar_init();
+-    app_thread_init();
++    app_calendar_init();   /* 初始化RTC，为传感器时间戳提供基准 */
++    app_thread_init();     /* 创建核心应用线程：注册传感器API，发送INIT事件启动GH3036 */
++    /* 创建DFU固件升级调度任务（高优先级，保证OTA传输稳定） */
+     xTaskCreate(dfu_schedule_task, "dfu_schedule_task", DFU_TASK_STACK_SIZE, NULL, configMAX_PRIORITIES - 2, NULL);
+ #if APP_LOG_STORE_ENABLE
++    /* 创建日志Flash存储任务（低优先级，后台写入） */
+     xTaskCreate(log_store_dump_task, "log_store_dump_task", LOG_STORE_DUMP_TASK_STACK_SIZE, NULL, configMAX_PRIORITIES - 3, NULL);
+ #endif
+-    vTaskDelete(NULL);
++    vTaskDelete(NULL);     /* 初始化完成，自删除释放资源 */
+ }
+ 
+ /**
+  *****************************************************************************************
+- * @brief main function
++ * @brief 主函数 - 系统唯一入口点
++ *
++ * 执行顺序：
++ *   1. app_periph_init()        - 初始化所有外设（SPI/GPIO/UART/看门狗等）
++ *   2. ble_stack_init()         - 初始化BLE协议栈，注册 ble_evt_handler 回调
++ *   3. xTaskCreate(vStartTasks) - 创建启动任务（优先级0，最低）
++ *   4. vTaskStartScheduler()    - 启动FreeRTOS调度器，后续逻辑全部在任务中执行
++ *   5. for(;;)                  - 调度器运行后永远不会到达此处
++ *
+  *****************************************************************************************
+  */
+ int main(void)
+@@ -191,32 +267,53 @@ int main(void)
+ }
+ 
+ 
+-
+-
++/**
++ * @brief 硬件按键事件处理函数（由BSP层调用）
++ *
++ * 将物理按键操作映射为健康传感器（GH3036）的启停命令，
++ * 通过消息队列通知 app_thread 线程执行对应的传感器操作。
++ *
++ * 按键功能映射：
++ *   - UP 单击  → 启动心率(HR) + 心率变异性(HRV) 测量
++ *   - UP 双击  → 停止心率(HR) + 心率变异性(HRV) 测量
++ *   - DOWN 单击 → 启动血氧(SpO2) 测量
++ *   - DOWN 双击 → 停止血氧(SpO2) 测量
++ *   - OK 单击  → 启动测试模式1（TEST1，当前映射为 GH_NO_FUNCTION）
++ *   - OK 双击  → 停止测试模式1
++ *
++ * @param key_id         按键编号（BSP_KEY_UP_ID / BSP_KEY_DOWN_ID / BSP_KEY_OK_ID）
++ * @param key_click_type 点击类型（单击/双击/长按）
++ */
+ void app_key_evt_handler(uint8_t key_id, app_key_click_type_t key_click_type)
+ {
+     
+     switch (key_id){
+         case BSP_KEY_UP_ID: {
+             if (APP_KEY_SINGLE_CLICK == key_click_type) {
++                /* 单击上键：发送事件启动心率+心率变异性测量（手动模式） */
+                 health_start_event_send(HEALTH_MODE_HR|HEALTH_MODE_HRV, false);
+             } else if (APP_KEY_DOUBLE_CLICK == key_click_type) {
++                /* 双击上键：发送事件停止心率+心率变异性测量 */
+                 health_stop_event_send(HEALTH_MODE_HR|HEALTH_MODE_HRV, false);
+             } 
+         } break;
+ 
+         case BSP_KEY_DOWN_ID: {
+             if (APP_KEY_SINGLE_CLICK == key_click_type) {
++                /* 单击下键：启动血氧饱和度(SpO2)测量 */
+                 health_start_event_send(HEALTH_MODE_SPO2, false);
+             } else if (APP_KEY_DOUBLE_CLICK == key_click_type) {
++                /* 双击下键：停止血氧饱和度测量 */
+                 health_stop_event_send(HEALTH_MODE_SPO2, false);
+             } 
+         } break;
+         
+         case BSP_KEY_OK_ID: {
+             if (APP_KEY_SINGLE_CLICK == key_click_type) {
++                /* 单击OK键：启动测试模式，用于调试或自定义功能扩展 */
+                 health_start_event_send(HEALTH_MODE_TEST1, false);
+             } else if (APP_KEY_DOUBLE_CLICK == key_click_type) {
++                /* 双击OK键：停止测试模式 */
+                 health_stop_event_send(HEALTH_MODE_TEST1, false);
+             }
+         } break;

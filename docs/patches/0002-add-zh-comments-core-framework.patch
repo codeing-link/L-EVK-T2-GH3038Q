@@ -1,0 +1,120 @@
+diff --git a/src/app_thread.c b/src/app_thread.c
+index 27fc122..930fe3c 100644
+--- a/src/app_thread.c
++++ b/src/app_thread.c
+@@ -1,38 +1,105 @@
++/**
++ * @file app_thread.c
++ * @brief 应用业务主线程实现（核心事件循环）
++ *
++ * 本文件实现了整个应用的核心业务线程 app_thread，采用"消息队列驱动"设计模式：
++ *
++ *   - 所有传感器、BLE、RTC 事件均通过 app_msgq 消息队列串行化
++ *   - app_thread 是唯一的事件消费者，避免多线程并发访问传感器API
++ *   - 各功能模块通过 event_process() 接口处理各自关心的事件类型
++ *
++ * 线程创建与初始化顺序：
++ *   vStartTasks (main.c)
++ *     -> app_thread_init()
++ *        -> osal_task_create("app_thread", app_thread, ...)
++ *           -> app_thread():
++ *              -> app_mqueue_init()          创建消息队列
++ *              -> health_register_api()      注册GH3036驱动API
++ *              -> imu_register_api()         注册IMU（加速度计）API
++ *              -> phas_register_api()        注册PHAS运动算法API
++ *              -> 发送 INIT 事件给各模块
++ *              -> 进入事件循环 while(1)
++ *
++ * 事件流示意：
++ *   RTC 1s滴答 -> MQ_EVENT_RTC_1S_TICK
++ *               -> MQ_EVENT_IMU_DATA (IMU轮询)
++ *               -> MQ_EVENT_HEALTH_INT_UPDATE (健康传感器中断处理)
++ *               -> MQ_EVENT_PHAS_CALLBACK (运动步频算法回调)
++ *
++ *   GH3036 INT引脚 -> gh_int_callback (ISR) -> MQ_EVENT_HEALTH_INT_UPDATE
++ *                  -> health_interrupt_process() -> gh_hal_isr() -> 算法结果
++ */
+ #include "app_thread.h"
+ 
++/** 应用主线程句柄（OSAL抽象层，底层为FreeRTOS TaskHandle_t） */
+ static osal_task_handle_t app_thread_handle = NULL;
+ 
++/**
++ * @brief 应用业务主线程函数（事件驱动循环）
++ *
++ * 该线程是整个应用的核心调度引擎，在单线程上下文中串行处理所有业务事件，
++ * 避免了多线程并发访问传感器寄存器导致的竞态问题。
++ *
++ * 初始化阶段：
++ *   1. app_mqueue_init()   - 创建应用消息队列（容量 MQUEUE_MAX_SIZE=20 个事件）
++ *   2. health_register_api() - 调用 gh_demo.c 中的实现，注册GH3036的5个API函数指针
++ *   3. imu_register_api()  - 注册加速度计（lis2dw12）驱动API
++ *   4. phas_register_api() - 注册步频/运动算法API
++ *   5. 发送 HEALTH_INIT / IMU_INIT / PHAS_INIT 三个初始化事件，触发各模块自初始化
++ *
++ * 事件循环：
++ *   - 阻塞等待 app_mqueue_receive()（无限超时）
++ *   - 收到 MQ_EVENT_RTC_1S_TICK 时，派发周期性更新事件（RTC滴答不会被各模块的
++ *     event_process 消费，需要在此显式转发）
++ *   - 其他事件依次分发给 imu / health / phas 三个模块处理
++ *   - health_queue_free() 释放算法结果和原始数据的动态内存
++ *
++ * @param arg 未使用
++ */
+ void app_thread(void *arg) 
+ {
+     mqueue_event_t event;
+ 
++    /* 初始化消息队列（必须在注册API和发送事件之前调用） */
+     app_mqueue_init();
+ 
+-    health_register_api();
+-    imu_register_api();
+-    phas_register_api();
++    /* 注册各模块驱动API到框架（通过函数指针解耦驱动与框架） */
++    health_register_api();  /* 注册GH3036健康传感器API（5个函数指针） */
++    imu_register_api();     /* 注册IMU加速度计API */
++    phas_register_api();    /* 注册步频运动算法API */
+ 
+-    app_mqueue_send_event(MQ_EVENT_HEALTH_INIT, OSAL_NO_WAIT);
+-    app_mqueue_send_event(MQ_EVENT_IMU_INIT, OSAL_NO_WAIT);
+-    app_mqueue_send_event(MQ_EVENT_PHAS_INIT, OSAL_NO_WAIT);
++    /* 发送初始化事件，触发各模块执行芯片初始化 */
++    app_mqueue_send_event(MQ_EVENT_HEALTH_INIT, OSAL_NO_WAIT); /* 触发 gh_app_demo_init() */
++    app_mqueue_send_event(MQ_EVENT_IMU_INIT, OSAL_NO_WAIT);    /* 触发加速度计初始化 */
++    app_mqueue_send_event(MQ_EVENT_PHAS_INIT, OSAL_NO_WAIT);   /* 触发步频算法初始化 */
+ 
++    /* 核心事件循环：阻塞等待事件，串行分发处理 */
+     while (1) {
+         if (app_mqueue_receive(&event, OSAL_MAX_DELAY) == 0) {
+             if (MQ_EVENT_RTC_1S_TICK == event.type)
+             {
+-               app_mqueue_send_event(MQ_EVENT_IMU_DATA, OSAL_NO_WAIT);
+-               app_mqueue_send_event(MQ_EVENT_HEALTH_INT_UPDATE, OSAL_NO_WAIT);
+-               app_mqueue_send_event(MQ_EVENT_PHAS_CALLBACK, OSAL_NO_WAIT);
+-               continue;              
++               /* RTC 1秒滴答：派发给各模块的周期性触发事件 */
++               app_mqueue_send_event(MQ_EVENT_IMU_DATA, OSAL_NO_WAIT);           /* IMU数据轮询采集 */
++               app_mqueue_send_event(MQ_EVENT_HEALTH_INT_UPDATE, OSAL_NO_WAIT);  /* 健康传感器中断处理 */
++               app_mqueue_send_event(MQ_EVENT_PHAS_CALLBACK, OSAL_NO_WAIT);      /* 步频算法回调 */
++               continue;              /* RTC滴答本身不需要下面的模块处理 */
+             }
++            /* 将事件分发给各功能模块处理（各模块只处理自己关心的事件类型） */
+             imu_event_process(&event);
+             health_event_process(&event);
+             phas_event_process(&event);
++            /* 释放事件中动态分配的内存（算法结果/原始数据FIFO） */
+             health_queue_free(&event);
+         }
+     }
+ }
+ 
++/**
++ * @brief 创建应用业务主线程
++ *
++ * 使用 OSAL 抽象层创建任务，底层映射到 FreeRTOS xTaskCreate。
++ * 线程参数由 app_thread.h 中的宏定义（APP_THREAD_STACK_SIZE / APP_THREAD_PRIORITY）。
++ */
+ void app_thread_init(void) {
+ 
+     int32_t ret = osal_task_create("app_thread", app_thread, APP_THREAD_STACK_SIZE, APP_THREAD_PRIORITY, &app_thread_handle);

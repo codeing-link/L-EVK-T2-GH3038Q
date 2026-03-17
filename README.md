@@ -266,6 +266,80 @@ void gh_protocol_data_send(void *data, int32_t size)
 
 ---
 
+## 代码注释补丁包
+
+本仓库在 [`docs/patches/`](docs/patches/) 目录下提供了一个**一键式代码注释补丁**，
+包含对以下 4 个核心文件添加的详细中文架构注释：
+
+| 补丁覆盖的文件 | 注释内容 |
+|----------------|---------|
+| `projects/.../Src/user/main.c` | 系统启动流程、RTC初始化、DFU信号量、按键映射 |
+| `projects/.../Src/gh3036sdk/gh_demo.c` | GH3036初始化步骤、函数指针注册原理、start/stop逻辑 |
+| `components/core_framework/src/app_thread.c` | 事件循环设计、事件分发机制、各模块初始化顺序 |
+| `README.md` | 完整项目文档（当前文件） |
+
+### 补丁文件说明
+
+```
+docs/patches/
+├── 0001-add-zh-comments-main-repo.patch   # 主仓库补丁（main.c / gh_demo.c / README.md）
+└── 0002-add-zh-comments-core-framework.patch  # 子模块补丁（app_thread.c）
+```
+
+### 一键应用补丁
+
+> **前提**：确保工作区干净（`git status` 无未提交修改）
+
+```bash
+# 第一步：进入项目根目录
+cd /path/to/l-evk-t2-gh3038-q-qb
+
+# 第二步：应用主仓库补丁（main.c / gh_demo.c / README.md）
+git apply docs/patches/0001-add-zh-comments-main-repo.patch
+
+# 第三步：应用子模块补丁（components/core_framework/src/app_thread.c）
+git -C components/core_framework apply ../../docs/patches/0002-add-zh-comments-core-framework.patch
+```
+
+### 验证补丁已应用
+
+```bash
+# 检查主仓库
+git diff --stat
+
+# 检查子模块
+git -C components/core_framework diff --stat
+```
+
+### 回滚补丁（如需撤销）
+
+```bash
+# 撤销主仓库补丁
+git apply -R docs/patches/0001-add-zh-comments-main-repo.patch
+
+# 撤销子模块补丁
+git -C components/core_framework apply -R ../../docs/patches/0002-add-zh-comments-core-framework.patch
+```
+
+### 常见问题
+
+**Q：打补丁时报 `error: patch does not apply`**
+
+补丁是基于特定 commit（`7f4d91c`）生成的。若当前代码已有改动，可加 `--3way` 参数尝试三路合并：
+```bash
+git apply --3way docs/patches/0001-add-zh-comments-main-repo.patch
+git -C components/core_framework apply --3way ../../docs/patches/0002-add-zh-comments-core-framework.patch
+```
+
+**Q：子模块路径不对**
+
+确认子模块已初始化：
+```bash
+git submodule update --init --recursive
+```
+
+---
+
 ## 参与贡献
 
 1. Fork 本仓库
