@@ -13,8 +13,10 @@
 #include "gh_public_api.h"
 #include "gh_app.h"
 #include "gh_app_user.h"
+#include "gh_hal_user.h"
 #if (1 == GH_PROTOCOL_EN)
 #include "gh_data_package.h"
+#include "gh_protocol_user.h"
 #endif
 #include "gh_app_manager.h"
 

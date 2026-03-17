@@ -55,11 +55,12 @@
 #include "app_rtc.h"
 #include "dfu_port.h"
 
+#include "app_thread.h"
 /*
  * DEFINES
  *****************************************************************************************
  */
-#define APP_TASK_STACK_SIZE             ( 128 )//unit : word
+
 #define LOG_STORE_DUMP_TASK_STACK_SIZE  ( 512 )//unit : word
 
 #ifdef SOC_GR5515
@@ -75,32 +76,50 @@
 /**@brief Stack global variables for Bluetooth protocol stack. */
 STACK_HEAP_INIT(heaps_table);
 calendar_time_t g_calendar_time;
-char *const     weeday_str[7] = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
 
 /*
  * LOCAL FUNCTION DEFINITIONS
  ****************************************************************************************
  */
-static void print_test_task(void *p_arg)
+static SemaphoreHandle_t dfu_running_semaphore = NULL;
+static SemaphoreHandle_t dfu_break_semaphore = NULL;
+
+void dfu_status_set(uint8_t status)
 {
-    while (1)
-    {
-        app_rtc_get_time(&g_calendar_time);
-        APP_LOG_INFO("TickCount: %d, Time: %02d/%02d %02d:%02d:%02d.\r\n",
-                      xTaskGetTickCount(),
-                      g_calendar_time.mon, g_calendar_time.date,
-                      g_calendar_time.hour, g_calendar_time.min, g_calendar_time.sec);
-        app_log_flush();
-        vTaskDelay(1000);
+    if (status == 0x01) {
+        if (dfu_running_semaphore != NULL) {
+            xSemaphoreGive(dfu_running_semaphore);
+        }
+    } else if (status == 0x02) {
+        if (dfu_break_semaphore != NULL) {
+            xSemaphoreGive(dfu_break_semaphore);
+        }
     }
 }
 
 static void dfu_schedule_task(void *p_arg)
 {
+    if (dfu_running_semaphore == NULL) {
+        dfu_running_semaphore = xSemaphoreCreateBinary();
+    }
+    if (dfu_break_semaphore == NULL) {
+        dfu_break_semaphore = xSemaphoreCreateBinary();
+    }
     while (1)
     {
-        dfu_schedule();
-        vTaskDelay(100);
+        if (xSemaphoreTake(dfu_running_semaphore, portMAX_DELAY) == pdTRUE)
+        {
+            while (1)
+            {
+                dfu_schedule();
+                vTaskDelay(10);
+                xSemaphoreTake(dfu_running_semaphore, 0);
+                if (xSemaphoreTake(dfu_break_semaphore, 0) == pdTRUE)
+                {
+                    break;
+                }
+            }
+        }
     }
 }
 
@@ -114,6 +133,17 @@ static void log_store_dump_task(void *p_arg)
 }
 #endif
 
+extern uint64_t bsp_timestamp_get(void);
+
+static void app_rtc_evt_handler(app_rtc_evt_t *p_evt)
+{
+    if (p_evt->type == APP_RTC_EVT_TICK_ALARM)
+    {
+        app_mqueue_send_event(MQ_EVENT_RTC_1S_TICK, OSAL_NO_WAIT);
+//        APP_LOG_INFO("timestamp: %d", bsp_timestamp_get());
+    }
+}
+
 static void app_calendar_init(void)
 {
     g_calendar_time.year = 21;
@@ -122,8 +152,10 @@ static void app_calendar_init(void)
     g_calendar_time.hour = 1;
     g_calendar_time.min  = 00;
     g_calendar_time.sec  = 00;
-    app_rtc_init(NULL);
+    app_rtc_init(app_rtc_evt_handler);
     app_rtc_init_time(&g_calendar_time);
+    
+    app_rtc_setup_tick(1000);
 }
 
 /**
@@ -134,7 +166,7 @@ static void app_calendar_init(void)
 static void vStartTasks(void *arg)
 {
     app_calendar_init();
-    xTaskCreate(print_test_task, "print_task", APP_TASK_STACK_SIZE, NULL, configMAX_PRIORITIES - 1, NULL);
+    app_thread_init();
     xTaskCreate(dfu_schedule_task, "dfu_schedule_task", DFU_TASK_STACK_SIZE, NULL, configMAX_PRIORITIES - 2, NULL);
 #if APP_LOG_STORE_ENABLE
     xTaskCreate(log_store_dump_task, "log_store_dump_task", LOG_STORE_DUMP_TASK_STACK_SIZE, NULL, configMAX_PRIORITIES - 3, NULL);

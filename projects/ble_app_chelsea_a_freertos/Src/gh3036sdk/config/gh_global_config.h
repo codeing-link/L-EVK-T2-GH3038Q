@@ -80,15 +80,15 @@ extern "C"
 #endif
 
 #ifndef GH_FUNC_TEST1_EN
-#define GH_FUNC_TEST1_EN                                (0)
+#define GH_FUNC_TEST1_EN                                (1)
 #endif
 
 #ifndef GH_FUNC_TEST2_EN
-#define GH_FUNC_TEST2_EN                                (0)
+#define GH_FUNC_TEST2_EN                                (1)
 #endif
 
 #ifndef GH_FUNC_SLOT_EN
-#define GH_FUNC_SLOT_EN                                 (0)
+#define GH_FUNC_SLOT_EN                                 (1)
 #endif
 
 /// Algorithm functions Configuration
@@ -130,7 +130,7 @@ extern "C"
 #define GH_USE_GOODIX_AF_ALGO                           (0)
 
 /* algoritm channel nunber config*/
-#define GH_HR_ALGO_SUPPORT_CHNL_MAX                     (1)  /* range 1~4 */
+#define GH_HR_ALGO_SUPPORT_CHNL_MAX                     (2)  /* range 1~4 */
 #define GH_SPO2_ALGO_SUPPORT_CHNL_MAX                   (1)  /* range 1-4 */
 
 #define GH_FUNC_OFFSET_ADT                              (0)
@@ -169,10 +169,10 @@ extern "C"
 #define GOODIX_ALGO_PREMIUM                             (3)
 #define GOODIX_ALGO_EXCLUSIVE                           (4)
 
-#define GOODIX_ECG_500FS_QRS_ENABLE                     (1)
-#define GOODIX_ECG_500FS_QRS_DISABLE                    (2)
-#define GOODIX_ECG_250FS_QRS_ENABLE                     (3)
-#define GOODIX_ECG_250FS_QRS_DISABLE                    (4)
+#define GOODIX_ECG_ALGO_500FS_QRS_ENABLE                     (1)
+#define GOODIX_ECG_ALGO_500FS_QRS_DISABLE                    (2)
+#define GOODIX_ECG_ALGO_250FS_QRS_ENABLE                     (3)
+#define GOODIX_ECG_ALGO_250FS_QRS_DISABLE                    (4)
 
 #ifndef GOODIX_HR_ALGO_VERISON
 #define GOODIX_HR_ALGO_VERISON                          (GOODIX_ALGO_EXCLUSIVE)
@@ -364,7 +364,7 @@ extern "C"
 
 
 #ifndef GH_DEMO_DATA_LOG_EN
-#define GH_DEMO_DATA_LOG_EN                             (1)
+#define GH_DEMO_DATA_LOG_EN                             (0)
 #endif
 
 /// APP layer MIPS statistics

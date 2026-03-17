@@ -22,7 +22,7 @@ extern "C"
 
 typedef struct
 {
-    gh_config_reg_t* reg_cfg;
+    const gh_config_reg_t* reg_cfg;
     uint16_t reg_cfg_len;
 } gh_config_list_t;
 

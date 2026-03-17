@@ -29,7 +29,7 @@ typedef enum
 #define INTERRUPT_MODE                  (0)
 #define POLLING_MODE                    (1)
 
-#define GH_ISR_MODE                      INTERRUPT_MODE
+#define GH_ISR_MODE                      POLLING_MODE
 #define GH_INTERFACE_TYPE                GH_INTERFACE_SPI_SW_CS
 
 #if (GH_INTERFACE_SPI_HW_CS == GH_INTERFACE_TYPE)
@@ -64,7 +64,24 @@ typedef enum
 
 /// define log enable
 #ifndef GH_LOG_DEBUG_ENABLE
-#define GH_LOG_DEBUG_ENABLE              (0)
+#define GH_LOG_DEBUG_ENABLE              (1)
+#endif
+#if GH_LOG_DEBUG_ENABLE
+#define GH_APP_LOG_EN                1
+#define GH_APP_MANAGER_LOG_EN        0
+#define GH_APP_ALGO_LOG_EN           1
+#define GH_APP_FUSION_LOG_EN         0
+#define GH_APP_MOVE_DET_LOG_EN       0
+#define GH_APP_MTSS_LOG_EN           1
+#define GH_MODULE_FIFO_LOG_EN        0
+#define GH_MODULE_ISR_LOG_EN         0
+#define GH_HAL_SERVICE_LOG_EN        0
+#define GH_HAL_CONFIG_LOG_EN         0
+#define GH_MODULE_PROTOCOL_LOG_EN    0
+#define GH_HAL_STD_LOG_EN            0
+#define GH_HAL_SETTINGS_LOG_EN       0
+#define GH_HAL_CONTROL_LOG_EN        0
+#define GH_AGC_LOG_EN                0
 #endif
 
 #define GH_HAL_STD_CALI_EN              (0)
@@ -95,6 +112,11 @@ typedef enum
 #ifndef GH_PARAM_SYNC_UPDATE_EN
 #define GH_PARAM_SYNC_UPDATE_EN         (0)
 #endif
+
+#ifndef GH_STACK_INFO_EN
+#define GH_STACK_INFO_EN         (0)
+#endif
+
 
 #ifdef __cplusplus
 }

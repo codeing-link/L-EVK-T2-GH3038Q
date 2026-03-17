@@ -55,6 +55,8 @@
 #endif
 #include "gh_app_manager.h"
 
+#include "app_thread.h"
+
 /*
  * DEFINES
  *****************************************************************************************
@@ -328,9 +330,12 @@ uint32_t gh_demo_data_publish(gh_func_frame_t *p_frame)
 #endif
 
     /* Example1: get algorithm result */
-#if 0
-    if (GH_NULL_PTR == p_frame->p_algo_res)
+#if 1
+    if ((GH_NULL_PTR == p_frame->p_algo_res)  && 
+        ((p_frame->id >= GH_FUNC_FIX_IDX_ADT) && 
+         (p_frame->id < GH_FUNC_FIX_IDX_ALGO_MAX)))
     {
+        
         return 0;
     }
 
@@ -391,102 +396,6 @@ uint32_t gh_demo_data_publish(gh_func_frame_t *p_frame)
     } // switch (p_frame->id)
 #endif
 
-    /* Example2: get rawdata or debug data */
-#if 0
-    APP_LOG_DEBUG("[ch_num]:%d\r\n", p_frame->ch_num);
-
-    for (uint8_t cnt = 0; cnt < p_frame->ch_num; cnt++)
-    {
-        switch (p_frame->p_ch_map[cnt].data_type)
-        {
-            case GH_PPG_DATA:
-            {
-                /* PPG rawdata example */
-//                APP_LOG_DEBUG("[DATA][%d] cnt:%d, ch_num:%d, func:%s, data_type:%s, cfg%d, rx%d\r\n",
-//                              p_frame->p_data[cnt].rawdata,
-//                              p_frame->frame_cnt,
-//                              cnt,
-//                              g_function_name[p_frame->id],
-//                              g_data_type_name[p_frame->p_ch_map[cnt].data_type],
-//                              p_frame->p_ch_map[cnt].channel_ppg.slot_cfg_id,
-//                              p_frame->p_ch_map[0].channel_ppg.rx_id);
-            }
-            break;
-
-            case GH_PPG_MIX_DATA:
-            {
-                /* PPG mix data example */
-//                APP_LOG_DEBUG("[DATA][%d] cnt:%d, ch_num:%d, func:%s, data_type:%s, cfg%d, rx%d\r\n",
-//                              p_frame->p_data[cnt].rawdata,
-//                              p_frame->frame_cnt,
-//                              cnt,
-//                              g_function_name[p_frame->id],
-//                              g_data_type_name[p_frame->p_ch_map[cnt].data_type],
-//                              p_frame->p_ch_map[cnt].channel_ppg_mix.slot_cfg_id,
-//                              p_frame->p_ch_map[cnt].channel_ppg_mix.rx_id);
-            }
-            break;
-
-            case GH_PPG_BG_DATA:
-            {
-                /* PPG bg data example */
-//                APP_LOG_DEBUG("[DATA][%d] cnt:%d,ch_num:%d,func:%s,data_type:%s,cfg%d,rx%d\r\n",
-//                              p_frame->p_data[cnt].rawdata,
-//                              p_frame->frame_cnt,
-//                              cnt,
-//                              g_function_name[p_frame->id],
-//                              g_data_type_name[p_frame->p_ch_map[cnt].data_type],
-//                              p_frame->p_ch_map[cnt].channel_ppg_bg.slot_cfg_id,
-//                              p_frame->p_ch_map[cnt].channel_ppg_bg.rx_id);
-            }
-            break;
-
-            case GH_CAP_DATA:
-            {
-                /* PPG cap data example */
-//                APP_LOG_DEBUG("[DATA][%d]cnt:%d,ch_num:%d,func:%s,data_type:%s,cfg%d\r\n",
-//                              p_frame->p_data[cnt].rawdata,
-//                              p_frame->frame_cnt,
-//                              cnt,
-//                              g_function_name[p_frame->id],
-//                              g_data_type_name[p_frame->p_ch_map[cnt].data_type],
-//                              p_frame->p_ch_map[cnt].channel_cap.slot_cfg_id);
-            }
-            break;
-
-            case GH_PPG_PARAM_DATA:
-            {
-                /* PPG param data example */
-//                APP_LOG_DEBUG("[DATA][%d]cnt:%d,ch_num:%d,func:%s,data_type:%s,cfg%d,rx%d\r\n",
-//                              p_frame->p_data[cnt].rawdata,
-//                              p_frame->frame_cnt,
-//                              cnt,
-//                              g_function_name[p_frame->id],
-//                              g_data_type_name[p_frame->p_ch_map[cnt].data_type],
-//                              p_frame->p_ch_map[cnt].channel_ppg_param.slot_cfg_id,
-//                              p_frame->p_ch_map[cnt].channel_ppg_param.rx_id);
-            }
-            break;
-
-            case GH_PPG_DRE_DATA:
-            {
-                /* PPG dre data example */
-//                APP_LOG_DEBUG("[DATA][%d]cnt:%d,ch_num:%d,func:%s,data_type:%s,cfg%d,rx%d\r\n",
-//                              p_frame->p_data[cnt].rawdata,
-//                              p_frame->frame_cnt,
-//                              cnt,
-//                              g_function_name[p_frame->id],
-//                              g_data_type_name[p_frame->p_ch_map[cnt].data_type],
-//                              p_frame->p_ch_map[cnt].channel_ppg_dre.slot_cfg_id,
-//                              p_frame->p_ch_map[cnt].channel_ppg_dre.rx_id);
-            }
-            break;
-
-            default:
-            break;
-        }
-    } // for (uint8_t cnt = 0; cnt < p_frame->ch_num; cnt++)
-#endif
 
     return 0;
 }
@@ -498,18 +407,21 @@ uint32_t gh_demo_mtss_event_publish(gh_action_event_e evt, uint64_t timestamp)
     {
         case GH_ACTION_WEAR_ON:
         {
-            // example: add customer handle after wear on
+            GH_LOG_LVL_DEBUG("GH_ACTION_WEAR_ON");
+            health_wear_update_event_send(WEAR_EVENT_ON_ADT);
         }
         break;
 
         case GH_ACTION_WEAR_OFF:
         {
-            // example: add customer handle after wear off
+            GH_LOG_LVL_DEBUG("GH_ACTION_WEAR_OFF");
+            health_wear_update_event_send(WEAR_EVENT_OFF_ADT);
         }
         break;
 
         case GH_ACTION_MOVE:
         {
+            GH_LOG_LVL_DEBUG("GH_ACTION_MOVE");
             // example: gsensor detects motion, add code about start Ghealth ADT sample
 #if ((GH_FUSION_MODE_SEL) == (GH_FUSION_MODE_SYNC))
             gh_move_det_timer_stop();
@@ -519,6 +431,7 @@ uint32_t gh_demo_mtss_event_publish(gh_action_event_e evt, uint64_t timestamp)
 
         case GH_ACTION_MOVE_TIME_OUT:
         {
+            GH_LOG_LVL_DEBUG("GH_ACTION_MOVE_TIME_OUT");
             // example: gsensor detects static, add code about stop Ghealth ADT sample
 #if ((GH_FUSION_MODE_SEL) == (GH_FUSION_MODE_SYNC))
             gh_move_det_timer_start();
@@ -541,24 +454,28 @@ uint32_t gh_demo_action_event_publish(gh_action_event_e evt, uint64_t timestamp)
         case GH_ACTION_ADT_WEAR_ON:
         {
             // example: add customer handle after ADT wear on
+            health_wear_update_event_send(WEAR_EVENT_ON_ADT);
         }
         break;
 
         case GH_ACTION_ADT_WEAR_OFF:
         {
             // example: add customer handle after ADT wear off
+            health_wear_update_event_send(WEAR_EVENT_OFF_ADT);
         }
         break;
 
         case GH_ACTION_NADT_WEAR_ON:
         {
             // example: add customer handle after NADT wear on
+            health_wear_update_event_send(WEAR_EVENT_ON_NADT);
         }
         break;
 
         case GH_ACTION_NADT_WEAR_OFF:
         {
             // example: add customer handle after NADT wear off(non-living)
+            health_wear_update_event_send(WEAR_EVENT_OFF_NADT);
         }
         break;
 

@@ -57,6 +57,19 @@
 #define APP_HCI_UART_TRIGGER_PIN            AON_GPIO_PIN_1
 
 /*******UART DRIVER IO CONFIG*******************/
+
+#ifdef GH3036_EVK
+#define APP_UART_ID                         APP_UART_ID_3
+#define APP_UART_BAUDRATE                   115200
+#define APP_UART_TX_IO_TYPE                 APP_IO_TYPE_GPIOA
+#define APP_UART_RX_IO_TYPE                 APP_IO_TYPE_GPIOA
+#define APP_UART_TX_PIN                     APP_IO_PIN_4
+#define APP_UART_RX_PIN                     APP_IO_PIN_5
+#define APP_UART_TX_PINMUX                  APP_IO_MUX_3
+#define APP_UART_RX_PINMUX                  APP_IO_MUX_3
+#define APP_UART_TX_PULL                    APP_IO_NOPULL
+#define APP_UART_RX_PULL                    APP_IO_PULLUP
+#else
 #define APP_UART_ID                         APP_UART_ID_3
 #define APP_UART_BAUDRATE                   115200
 #define APP_UART_TX_IO_TYPE                 APP_IO_TYPE_MSIO
@@ -67,6 +80,7 @@
 #define APP_UART_RX_PINMUX                  APP_IO_MUX_2
 #define APP_UART_TX_PULL                    APP_IO_NOPULL
 #define APP_UART_RX_PULL                    APP_IO_PULLUP
+#endif
 
 #define APP_UART1_ID                        APP_UART_ID_1
 #define APP_UART1_BAUDRATE                  115200
